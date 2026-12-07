@@ -23,7 +23,13 @@ export default {
     const g = canvas.getContext('2d');
     const card = h('div', { class: 'pick-card' });
     const result = h('div', { class: 'pick-result', 'aria-live': 'polite' });
-    const stage = h('button', { class: 'pick-stage', title: 'Tap to pick', onclick: pick }, canvas, card, h('div', { class: 'wheel-pointer' }, '▼'));
+    // After the wheel stops, the chosen name is shown big over it. Tap it to see the wheel again.
+    const bigName = h('span', { class: 'pick-big-name' });
+    const big = h('div', {
+      class: 'pick-big', hidden: true, title: 'Tap to see the wheel',
+      onclick: (e) => { e.stopPropagation(); big.hidden = true; },
+    }, bigName);
+    const stage = h('button', { class: 'pick-stage', title: 'Tap to pick', onclick: pick }, canvas, card, h('div', { class: 'wheel-pointer' }, '▼'), big);
     const info = h('div', { class: 'pick-info' });
     const empty = h('div', { class: 'empty' },
       h('p', {}, 'Choose a class (👥 at the top) or add names'),
@@ -63,6 +69,7 @@ export default {
       const winnerIdx = Math.floor(Math.random() * p.length);
       const winner = p[winnerIdx];
       result.textContent = '';
+      big.hidden = true;
       spinning = true;
       if (s.mode === 'wheel') spinWheel(p, winnerIdx, () => done(winner));
       else flickerCard(p, winner, () => done(winner));
@@ -74,12 +81,15 @@ export default {
       if (s.removePicked && !s.picked.includes(winner)) s.picked.push(winner);
       play(s.sound);
       result.textContent = winner;
-      result.classList.remove('pop');
-      void result.offsetWidth;
-      result.classList.add('pop');
+      if (s.mode === 'wheel') showBig(winner);
+      else fitText(card);
+      const popEl = s.mode === 'wheel' ? big : card;
+      popEl.classList.remove('pop');
+      void popEl.offsetWidth;
+      popEl.classList.add('pop');
       ctx.save();
       updateInfo();
-      if (s.mode === 'wheel') setTimeout(() => !spinning && drawWheel(pool()), 1600);
+      if (s.mode === 'wheel') drawWheel(pool());   // redrawn under the big name, without the one just picked
     }
 
     function spinWheel(names, idx, cb) {
@@ -113,11 +123,33 @@ export default {
       const tick = () => {
         n++;
         card.textContent = n >= total ? winner : names[Math.floor(Math.random() * names.length)];
+        fitText(card);
         play('tick');
         if (n < total) raf = setTimeout(tick, 40 + n * n * 0.5);
         else cb();
       };
       tick();
+    }
+
+    function showBig(name) {
+      bigName.textContent = name;
+      big.hidden = false;
+      fitText(bigName);
+    }
+
+    /** Makes the text as big as fits its box: whole words stay together; long names get smaller. */
+    function fitText(el) {
+      el.style.fontSize = '';
+      const box = el.getBoundingClientRect();
+      if (!box.width || !box.height || !el.textContent) return;
+      const fits = () => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1;
+      let lo = 12, hi = Math.max(12, Math.min(box.height * 0.9, 400));
+      while (hi - lo > 1) {
+        const mid = (lo + hi) / 2;
+        el.style.fontSize = `${mid}px`;
+        if (fits()) lo = mid; else hi = mid;
+      }
+      el.style.fontSize = `${Math.floor(lo)}px`;
     }
 
     function sizeCanvas() {
@@ -183,7 +215,9 @@ export default {
       canvas.hidden = s.mode !== 'wheel';
       card.hidden = s.mode === 'wheel';
       result.textContent = s.last || '';
-      if (s.mode !== 'wheel') card.textContent = s.last || '?';
+      if (s.mode !== 'wheel') { card.textContent = s.last || '?'; fitText(card); }
+      if (s.mode !== 'wheel' || !has) big.hidden = true;
+      else if (!big.hidden) fitText(bigName);
       updateInfo();
       if (has && s.mode === 'wheel') {
         sizeCanvas();
