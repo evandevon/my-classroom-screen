@@ -578,10 +578,18 @@ body.moving { cursor: grabbing; user-select: none; }
 .wheel-canvas { width: 100%; height: 100%; display: block; }
 .wheel-pointer { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); font-size: calc(max(24px, 8cqmin) * var(--fs, 1)); color: var(--ink); text-shadow: 0 2px 0 #fff; line-height: 1; }
 .pick-stage[data-mode="card"] .wheel-pointer { display: none; }
-.pick-card { width: 90%; height: 80%; display: grid; place-items: center; background: linear-gradient(135deg, #ffd166, #f4a261); border-radius: 20px; font-weight: 900; font-size: calc(14cqmin * var(--fs, 1)); text-align: center; box-shadow: inset 0 -6px 0 #0001; padding: 10px; word-break: break-word; }
+.pick-card { width: 90%; height: 80%; display: grid; place-items: center; background: linear-gradient(135deg, #ffd166, #f4a261); border-radius: 20px; font-weight: 900; font-size: calc(14cqmin * var(--fs, 1)); line-height: 1.05; text-align: center; box-shadow: inset 0 -6px 0 #0001; padding: 4% 6%; overflow: hidden; overflow-wrap: normal; }
+.pick-card.pop { animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+/* The chosen name, big over the wheel. */
+.pick-big { position: absolute; inset: 4%; display: grid; place-items: center; background: color-mix(in srgb, #fff 94%, transparent); border-radius: 24px; box-shadow: 0 8px 30px #0003; cursor: pointer; }
+.pick-big[hidden] { display: none; }
+.pick-big.pop { animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+.pick-big-name { width: 92%; height: 88%; display: grid; place-items: center; text-align: center; font-weight: 900; line-height: 1.05; color: #1d1d1f; overflow: hidden; overflow-wrap: normal; }
 .pick-result { min-height: 1.2em; text-align: center; font-weight: 900; font-size: calc(max(22px, 9cqmin) * var(--fs, 1)); line-height: 1.15; }
 .pick-result.pop { animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
 .pick-stage[data-mode="card"] ~ .pick-result { display: none; }
+.pick-stage:has(.pick-big:not([hidden])) ~ .pick-result { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .pick-result.pop, .pick-card.pop, .pick-big.pop { animation: none; } }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .pick-foot { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .pick-info { font-weight: 700; color: var(--muted); font-size: calc(14px * var(--fs, 1)); }
