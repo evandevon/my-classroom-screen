@@ -15,6 +15,7 @@ The widget bar at the bottom has four groups. Tap one to see its widgets.
 - **⏳ Timer** — ring, white→red circle, white→red rectangle, hourglass, bar or numbers; quick-time buttons; a label and end sound.
 - **⏱️ Stopwatch** with laps.
 - **🔂 Interval timer** — work/rest rounds with a get-ready, 3-2-1 beeps and presets like Tabata; rings on time in a background tab.
+- **🍅 Sequence timer** — a list of timers that run one after another by themselves (Pomodoro style), each with its own words, length, colour, emoji or picture and start sound; repeat the list or keep going; a row of all the timers to jump between; ready-made Pomodoro, lesson and station lists.
 - **🕒 Clock** — 8 styles: analogue/digital, teaching clock (past/to, time in words, set-a-time and quiz), Roman numerals, word clock, sundial with a draggable sun, candle, water and incense clocks.
 - **⏰ Alarms** — school bells with a pack-up warning beforehand, a choice of days and sounds.
 - **🗓️ Activity timeline** — coloured sessions with icons, a now/next countdown, plans for each weekday, type-in quick entry.
