@@ -52,6 +52,7 @@ export function summary(type, s = {}) {
   switch (type) {
     case 'timer': bits.push(fmtTime(s.duration || 0), s.label); break;
     case 'interval': bits.push(`${s.work}s on · ${s.rest}s off × ${s.rounds}`); break;
+    case 'sequence': bits.push(short((s.steps || []).map((x) => `${x.icon || ''} ${x.label || ''}`.trim()).filter(Boolean).join(' → '))); break;
     case 'text': bits.push(short(firstLine(s.html))); break;
     case 'list': bits.push(s.heading); break;
     case 'nownext': bits.push(short(String(s.items || '').split('\n')[0] || '')); break;

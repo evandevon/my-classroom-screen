@@ -34,13 +34,14 @@ import weather, { weatherToday } from './weather.js';
 import randompics from './randompics.js';
 import videoloop from './videoloop.js';
 import interval from './interval.js';
+import sequence from './sequence.js';
 import buzzer from './buzzer.js';
 import poll from './poll.js';
 
 const ALL = [
   timer, stopwatch, clock, alarm, schoolday, calendar, text, list, image, embed, audio,
   noise, traffic, worksymbols, namepicker, groupmaker, tally, progress, goalbar,
-  whiteboard, calculator, dice, spinner, coin, storydice, scoreboard, qrcode, nownext, gotoscreen, webcam, countdown, weather, weatherToday, randompics, videoloop, interval, buzzer, poll,
+  whiteboard, calculator, dice, spinner, coin, storydice, scoreboard, qrcode, nownext, gotoscreen, webcam, countdown, weather, weatherToday, randompics, videoloop, interval, sequence, buzzer, poll,
 ];
 
 export const WIDGETS = Object.fromEntries(ALL.map((w) => [w.type, w]));
@@ -55,7 +56,7 @@ export const byGroup = (g) => ALL.filter((w) => w.group === g);
 
 // The widget bar shows these categories; each opens a pop-up of its widgets.
 export const CATEGORIES = [
-  { id: 'time', label: 'Time & weather', icon: '⏰', types: ['timer', 'stopwatch', 'interval', 'clock', 'alarm', 'schoolday', 'calendar', 'countdown', 'weather', 'weathertoday'] },
+  { id: 'time', label: 'Time & weather', icon: '⏰', types: ['timer', 'stopwatch', 'interval', 'sequence', 'clock', 'alarm', 'schoolday', 'calendar', 'countdown', 'weather', 'weathertoday'] },
   { id: 'class', label: 'Class', icon: '🧑‍🏫', types: ['noise', 'traffic', 'worksymbols', 'nownext', 'namepicker', 'groupmaker', 'tally', 'progress', 'goalbar', 'scoreboard', 'buzzer'] },
   { id: 'media', label: 'Words & media', icon: '🖼️', types: ['text', 'list', 'whiteboard', 'image', 'randompics', 'embed', 'audio', 'webcam', 'videoloop', 'qrcode', 'gotoscreen'] },
   { id: 'play', label: 'Maths & chance', icon: '🎲', types: ['calculator', 'poll', 'dice', 'spinner', 'coin', 'storydice'] },

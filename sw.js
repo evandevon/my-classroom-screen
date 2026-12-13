@@ -1,6 +1,6 @@
 // Service worker: keeps the app working when school wifi drops.
 // Bump VERSION whenever files change so classrooms get the update.
-const VERSION = 'mcs-v81';
+const VERSION = 'mcs-v82';
 const FILES = [
   './',
   'index.html',
@@ -69,6 +69,7 @@ const FILES = [
   'js/widgets/randompics.js',
   'js/widgets/videoloop.js',
   'js/widgets/interval.js',
+  'js/widgets/sequence.js',
   'js/widgets/buzzer.js',
   'js/widgets/poll.js',
 ];
