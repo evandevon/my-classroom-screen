@@ -69,31 +69,35 @@ The widget bar at the bottom has four groups. Tap one to see its widgets.
 
 ## Screens
 
-- **☰ menu:** make, open, rename, duplicate, delete and drag screens into order. Using a screen never moves it; new screens go at the end.
-- **The menu is in colour-coded cards:** 🗂️ My screens (blue), 🖼️ This screen (purple), 💾 Save & share (green), 👥 Classes (orange), ⚙️ Options (grey) and ❓ Help (pink). A row of shortcuts at the top stays in place as you scroll: tap one to jump to that card, and the one you're in lights up.
+- **☰ menu:** short enough to see without scrolling.
+  - At the top are buttons for the screen you're on: Background, Theme & text size, Rename, Pause, Save a picture and Clear widgets.
+  - Below them, 🗂️ My screens, 👥 Classes, 💾 Save & share, ⚙️ Options and ❓ Help each open their own window. *Save & share* shows a **Back up** badge when a backup is due.
+  - Tap outside the menu, or press Esc, to close it.
+- **🗂️ My screens** shows folders, and a small picture of each screen. Tap a screen to open it.
+  - **⋯** on a screen: rename, make a copy, move to a folder or delete (with Undo).
+  - Drag a screen's **⋮⋮** handle to change the order, or focus it and use the arrow keys. Using a screen never moves it; new screens go at the end.
 - **Starting points:** start blank or from a ready-made screen. The choices are Morning routine, Group work, Quiet reading, Maths lesson, Test conditions, Writing task, Science investigation, Stations / rotations, Brain break, Pack up and Relief teacher day.
 - **Quick switcher:** tap the screen's name at the top.
   - With up to 8 screens it shows them all.
-  - With more, it shows the screens in this screen's group (or the screens not in a group) in their usual order, then up to four **Recently used** from elsewhere.
-  - **☰ All screens…** opens the full list.
-- **Pause screen** (☰ → This screen) stops everything so you can carry on tomorrow. Timers and stopwatches keep their time; alarms, cameras, microphones and videos switch off.
-- **📸 Save a picture (JPG or PDF)** (☰ → This screen) takes one picture of the screen without the menu and widget bar.
+  - With more, it shows the screens in this screen's folder (or the screens not in a folder) in their usual order, then up to four **Recently used** from elsewhere.
+  - **🗂️ All screens…** opens My screens.
+- **Pause screen** (☰) stops everything so you can carry on tomorrow. Timers and stopwatches keep their time; alarms, cameras, microphones and videos switch off.
+- **📸 Save a picture (JPG or PDF)** (☰) takes one picture of the screen without the menu and widget bar.
   - The browser asks to share the tab; choose *Share*. It grabs one frame and stops, and nothing is sent anywhere.
   - Browsers that can't do this (e.g. iPad Safari) are pointed to the screenshot keys.
 
-### Groups of screens
+### Folders of screens
 
-- **Making groups:** ☰ → **+ New group** (e.g. *4K*, *Science*, *Routines*). Each group gets its own colour; tap 🎨 to choose one of eight. ✎ renames a group; 🗑 deletes the group but keeps its screens.
-- **Putting a screen in a group:**
-  - drag its ⋮⋮ handle into the group (or onto a closed group's heading);
-  - or use its **📁** button, which is handy on a smartboard.
-  - Groups are one level only: a screen is in one group or none.
-- **Taking a screen out of a group:** drag it to the **No group** area, which appears while you drag, or choose *No group* with 📁.
-- **While dragging:** a copy of the screen follows your finger or mouse, a dashed gap shows where it will land, the group it will join lights up, and the menu scrolls if you drag near its top or bottom.
-- **Moving groups:** drag a group's ⋮⋮ handle to move the whole group up or down, or focus the handle and use the arrow keys.
-- **Opening and closing:** tap a group's heading to close or open it, and the site remembers. A closed group holding the screen you're on says *· here*.
-- **New screens** go into the same group as the screen you were on. Saved files and backups bring their groups with them, joining a group of the same name if there is one.
-- **Recently used:** once there are six or more screens, the last few you opened appear at the top of the menu.
+A folder keeps related screens together, like one for each class. (The code and saved files call them "groups".)
+
+- **Making folders:** ☰ → My screens → **+ New folder** (e.g. *4K*, *Science*, *Routines*). Each folder gets its own colour.
+- **Looking inside:** a folder shows how many screens it holds and their names. Tap it to see them, and to rename it, change its colour (one of eight) or delete it. Deleting a folder keeps its screens.
+- **Putting a screen in a folder:** tap **⋯ → Move to folder** on the screen, which is handy on a smartboard, or drag its ⋮⋮ handle onto the folder.
+  - Folders are one level only: a screen is in one folder or none.
+- **Taking a screen out:** tap **⋯ → Move to folder → Take out of folder**, or drag it onto **‹ My screens** at the top.
+- **Moving folders:** drag a folder's ⋮⋮ handle, or focus the handle and use the arrow keys.
+- **New screens** made inside a folder go in that folder. Made from the quick switcher, they go in the same folder as the screen you were on.
+- Saved files and backups bring their folders with them, joining a folder of the same name if there is one.
 
 ### Undo and redo
 
@@ -114,7 +118,7 @@ The widget bar at the bottom has four groups. Tap one to see its widgets.
 
 ## Classes and student lists (stay on this device)
 
-- **☰ → Classes & student lists:** make a class, then type names or paste a column from a spreadsheet. You can also import or export CSV to move lists to another computer.
+- **☰ → Classes:** make a class, then type names or paste a column from a spreadsheet. You can also import or export CSV to move lists to another computer.
 - **👥 button in the top bar:** choose the current class. It can also switch by itself when the Activity timeline's session name contains a class name.
 - **Widgets that use names:**
   - The Name picker, Group maker, Tally (per student) and Scoreboard (a row for each student) use the current class's names, or their own typed list.
@@ -131,23 +135,23 @@ Your screens **save themselves** in this browser as you go. To move, share or ba
 | Good for | Keeping a safe copy | Sending screens to a colleague, or moving some to another computer | Sending one screen quickly |
 | Screens | All of them | The ones you tick | The one showing |
 | Class lists | All of them | The ones those screens use | The ones that screen uses, unless you untick the box |
-| Screen groups | ✓ | ✓ | ✗ |
+| Folders | ✓ | ✓ | ✗ |
 | Pictures, clips and sounds from this computer | ✓ | ✓ | ✗ (the share window warns you) |
 
 - **Backups:** clearing the browser's data, a reset laptop or a new computer would lose your screens.
-  - The menu shows when everything was last backed up to a file, with a gentle ⚠ after four weeks (or if never).
+  - *Save & share* shows when everything was last backed up to a file. The menu shows a gentle **Back up** badge after four weeks (or if never).
   - Keep the backup somewhere safe, like OneDrive. Saving every screen with *Save to a file* counts as a backup too.
   - The site also asks the browser not to clear its storage to free up space.
 - **Reminders:** on the second day someone uses the site (with a few widgets made and no backup yet), a small card asks **once** whether to save a backup file. The end-of-term note offers one too, since laptops are often reset over the holidays.
-- **Bringing screens in** always works the same way. Use ☰ → **Add screens from a file**, drag a `.classroom` file onto the screen, or open a share link.
+- **Bringing screens in** always works the same way. Use ☰ → Save & share → **Add screens from a file**, drag a `.classroom` file onto the screen, or open a share link.
   - A window lists the screens with tick boxes, marks any **you already have** (unticked), and shows which class lists come too.
   - Nothing changes until you press **Add**. Added screens go alongside yours.
   - **Same name as one of yours** (but different contents, e.g. an updated copy coming back from home): the row asks what to do.
-    - **Keep both** (the default): type a name for the new copy (it suggests "Name (2)") and choose its group.
-    - **Replace mine**: your screen gets the new contents but keeps its name, group and place in the list. **Undo** on the message puts it back. If that screen is open in another tab, that tab steps aside first so it can't save its old copy over the new one.
+    - **Keep both** (the default): type a name for the new copy (it suggests "Name (2)") and choose its folder.
+    - **Replace mine**: your screen gets the new contents but keeps its name, folder and place in the list. **Undo** on the message puts it back. If that screen is open in another tab, that tab steps aside first so it can't save its old copy over the new one.
     - **Copy to my screens** from a preview asks the same thing.
   - A shared class with the same name as one of yours but different students is added as "Name (2)".
-  - **Adding a backup** brings back every screen, class list and group (with its colour and whether it was closed).
+  - **Adding a backup** brings back every screen, class list and folder (with its colour).
 - **👁 Preview** on any row opens that screen in a **new tab**, so your own screen keeps running, and the window you previewed from stays open to choose screens to add.
   - The bar says **"Looking at “…” — nothing here is saved automatically."** You can use the screen for real: timers, name picker, whiteboard.
   - **➕ Copy to my screens** copies it into your screens as it is now, including your changes; your other tab is told and its list updates. After that the button reads **⟳ Update my copy**, which updates the same copy rather than making another.
@@ -155,7 +159,7 @@ Your screens **save themselves** in this browser as you go. To move, share or ba
   - **✕** hides the bar; **👁 Preview** at the top brings it back. **Other screens in the file** and **Close this tab** are on the bar too.
   - On phones and small tablets, or if the browser blocks new tabs, the preview opens in the same tab instead.
 - **Class lists in shared screens:** only share with colleagues; it's up to you who gets the names. On the other computer they're added to that teacher's classes. A class with the same name and students isn't doubled up.
-- **What's inside a file:** a `.classroom` file is a zip holding `classroom.json` (screens, class lists and groups) and a `files/` folder with every photo, clip, picture and sound at its real size. Rename it to `.zip` to look inside. Older `.json` files still open.
+- **What's inside a file:** a `.classroom` file is a zip holding `classroom.json` (screens, class lists and folders) and a `files/` folder with every photo, clip, picture and sound at its real size. Rename it to `.zip` to look inside. Older `.json` files still open.
 - **Tidying up:** files no screen uses any more (e.g. from a deleted widget) are removed automatically.
 
 ## Pasting and dropping pictures, videos and sounds
@@ -206,7 +210,7 @@ Your screens **save themselves** in this browser as you go. To move, share or ba
   - Green, Pink and Purple are no longer offered, but widgets already using them keep their colour.
   - A **drop shadow** on words and pictures helps the transparent themes over a photo background.
 - **Text size:** each widget's ⚙ has a slider (50–250%).
-- **For every widget at once:** ☰ → *Widget theme & text size* sets the theme and text size for every widget on the screen, and for new ones. Settings panels always stay light, so they're easy to read.
+- **For every widget at once:** ☰ → *Theme & text size* sets the theme and text size for every widget on the screen, and for new ones. Settings panels always stay light, so they're easy to read.
 
 ## Phones and tablets
 
@@ -222,7 +226,7 @@ Tablets use the same free layout as the smartboard. On phones (and short landsca
   - *Snap widgets to a grid* lines them up neatly.
 - **🔒** locks a widget so it can't be moved by accident. **▾** above the widget bar hides the bar.
 - **Sound:** tap the screen once after opening the page. Browsers only allow sound after a tap, and alarms need it.
-- **Alarms in the background:** alarms and timers keep ringing when another tab is in front. Their sounds are booked ahead on the audio clock, and a background worker keeps the countdown running. See ☰ → *Keep alarms ringing* to stop the browser putting the tab to sleep.
+- **Alarms in the background:** alarms and timers keep ringing when another tab is in front. Their sounds are booked ahead on the audio clock, and a background worker keeps the countdown running. See ☰ → Help → *Keep alarms ringing* to stop the browser putting the tab to sleep.
 - **Offline:** after the first visit the site works offline, so it keeps running when the school wifi drops. Videos still need the internet.
 - **YouTube on a phone** stops when the phone's screen turns off. YouTube blocks background play in browsers unless you have YouTube Premium. Sounds from the Audio widget and the sound library keep playing.
 
@@ -279,13 +283,13 @@ Plain HTML, CSS and JavaScript modules, with no build step. Open `index.html` th
 ```
 index.html            page shell
 css/app.css           all styles
-js/main.js            app: screens, menu, groups, dock, saving and sharing dialogs, undo, tabs
+js/main.js            app: screens, menu, My screens, dock, saving and sharing dialogs, undo, tabs
 js/board.js           drag / resize / z-order (Pointer Events: mouse, pen and touch)
 js/storage.js         IndexedDB (screens, uploaded files, settings)
 js/share.js           share links (deflate + base64url in the #hash) and .classroom files
 js/zip.js             tiny zip reader/writer for .classroom files
 js/classes.js         class lists, keep-apart pairs, unique names
-js/groups.js          screen groups (name, colour, open/closed), kept with files and backups
+js/groups.js          folders of screens (name, colour), kept with files and backups
 js/templates.js       ready-made screens and gradient backgrounds
 js/background.js      moving backgrounds: animations, videos, YouTube, Drive, slideshows
 js/library.js         the backgrounds/ and sounds/ libraries (index.json) and gapless looping

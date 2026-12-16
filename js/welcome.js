@@ -128,10 +128,10 @@ export function showWelcome() {
     h('p', { class: 'welcome-lead' }, 'A free screen for your classroom board: timers, name pickers, noise meters, schedules and more. No accounts, it works offline, and everything stays on this computer.'),
     h('div', { class: 'welcome-tips' },
       tip('⬇', 'Add widgets', 'Tap one in the bar at the bottom. Drag a widget to move it, drag its corner to resize it, and use ⚙ to change its settings.'),
-      tip('☰', 'The menu', 'Your screens (one for each lesson or class), the background, saving and sharing, and class lists.'),
+      tip('☰', 'The menu', 'Your screens (one for each lesson or class) and their folders, the background, saving and sharing, and class lists.'),
       tip('👥', 'Your class', 'Choose a class at the top so the name picker, groups and progress know your students.'),
       tip('↶', 'Undo anything', 'The ↶ button at the top right (or Ctrl + Z) takes back the last change, even a deleted widget.'),
-      tip('💾', 'Saving is automatic', 'Everything saves in this browser as you go. Keep a copy with ☰ → Save to a file.'),
+      tip('💾', 'Saving is automatic', 'Everything saves in this browser as you go. Keep a copy with ☰ → Save & share.'),
     ),
   ], { primary: 'Let’s go', cls: 'welcome' });
 }

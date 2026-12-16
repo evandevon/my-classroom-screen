@@ -96,14 +96,14 @@ export default {
           field('Names from', sourceSelect(s.source, (v) => { s.source = v; ctx.save(); ctx.openSettings(); })),
           s.source === 'own' || !namesFor(s.source)
             ? field('Names (one per line)', textarea(s.names, (v) => { s.names = v; ctx.save(); }, { rows: 8, placeholder: 'Ava\nBen\nCharlie' }))
-            : h('p', { class: 'hint' }, `Using ${allNames().length} names from ${sourceName(s.source)}. Edit them in ☰ → Classes & student lists.`),
+            : h('p', { class: 'hint' }, `Using ${allNames().length} names from ${sourceName(s.source)}. Edit them in ☰ → Classes.`),
           h('div', { class: 'row' },
             field('Make', select([['count', 'this many groups'], ['size', 'groups of this size']], s.by, (v) => { s.by = v; ctx.save(); })),
             field('Number', numberInput(s.n, (v) => { if (v >= 1) { s.n = v; ctx.save(); } }, { min: 1, max: 30 })),
           ),
           apartFor(s.source).length
-            ? h('p', { class: 'hint' }, `🚫 Keeping ${apartFor(s.source).length} pair${apartFor(s.source).length === 1 ? '' : 's'} apart (set in ☰ → Classes & student lists).`)
-            : s.source !== 'own' ? h('p', { class: 'hint' }, '🚫 To keep certain students out of the same group, set “Keep apart” pairs in ☰ → Classes & student lists.') : null,
+            ? h('p', { class: 'hint' }, `🚫 Keeping ${apartFor(s.source).length} pair${apartFor(s.source).length === 1 ? '' : 's'} apart (set in ☰ → Classes).`)
+            : s.source !== 'own' ? h('p', { class: 'hint' }, '🚫 To keep certain students out of the same group, set “Keep apart” pairs in ☰ → Classes.') : null,
           h('p', { class: 'hint' }, 'Names stay on this device. They are left out of share links unless you choose to include them.'),
         );
       },
