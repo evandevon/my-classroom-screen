@@ -148,7 +148,7 @@ export default {
           const found = others.some((sc) => sc.id === b.target);
           const first = screens === null ? (b.targetName || 'Loading…')
             : others.length ? (b.targetName && !found ? `${b.targetName} (finds it by name)` : 'Choose…')
-              : 'Make another screen first (☰ → + New screen)';
+              : 'Make another screen first (☰ → My screens → + New screen)';
           const sel = h('select', {
             onchange: () => {
               const opt = sel.selectedOptions[0];

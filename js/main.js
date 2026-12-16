@@ -397,7 +397,7 @@ async function applyBackground() {
 }
 
 
-/** Screens in the teacher's own order (dragged in the menu); screens never placed yet go last, newest first. */
+/** Screens in the teacher's own order (dragged in My screens); screens never placed yet go last, newest first. */
 async function sortedScreens() {
   const key = (s) => (Number.isFinite(s.order) ? s.order : 1e15 - (s.updated || 0));
   const list = (await db.listScreens()).sort((a, b) => key(a) - key(b));
@@ -414,167 +414,120 @@ async function sortedScreens() {
   }
   return list;
 }
-/** Save the order of the screen list, and which group each screen is in: [{ id, group }] top to bottom. */
-async function saveScreenOrder(entries) {
+/** Save a new order for some of the screens (a folder's, or those not in one); the others keep their places. */
+async function saveScreenOrder(ids) {
   persist.flush();
-  const all = await db.listScreens();
-  for (const s of all) {
-    const i = entries.findIndex((e) => e.id === s.id);
-    if (i < 0) continue;
-    const group = entries[i].group || undefined;
+  const all = await sortedScreens();
+  const moving = new Set(ids);
+  const queue = ids.map((id) => all.find((s) => s.id === id)).filter(Boolean);
+  const next = all.map((s) => (moving.has(s.id) ? queue.shift() : s)).filter(Boolean);
+  for (const [i, s] of next.entries()) {
     const target = s.id === screen.id ? screen : s;
-    if (target.order === i && (target.group || undefined) === group) continue;
+    if (target.order === i) continue;
     target.order = i;
-    if (group) target.group = group; else delete target.group;
     if (target === screen) persist.flush(); else await db.putScreen(target);
   }
 }
-const listEntries = (box) => [...box.querySelectorAll('.screen-list > li[data-id]')].map((li) => ({ id: li.dataset.id, group: li.parentElement.dataset.group || '' }));
 
 /**
- * Drag a screen by its ⋮⋮ handle (mouse, pen or finger): up and down the list, into another group,
- * or onto a closed group's heading. Arrow keys on the handle move it within its own list.
+ * Drag a screen or a folder by its ⋮⋮ handle (mouse, pen or finger) to a new place in its grid.
+ * A screen can also be dropped onto a folder, or onto the "‹ My screens" button to take it out of one.
+ * Arrow keys on the handle move it too. `box` is the My screens window.
  */
-function makeReorderable(box) {
-  // Whole groups: drag a group's ⋮⋮ handle up or down among the other groups.
-  const saveGroupOrder = async () => {
-    const order = [...box.querySelectorAll(':scope > .group-section')].map((x) => x.dataset.group);
+function makeReorderable(box, { scroller, done }) {
+  const itemsIn = (grid) => [...grid.querySelectorAll(':scope > [data-id]')];
+  const saveOrder = async (grid) => {
+    const ids = itemsIn(grid).map((x) => x.dataset.id);
+    if (grid.dataset.grid === 'screens') return saveScreenOrder(ids);
     const groups = await getGroups();
-    await saveGroups(order.map((id) => groups.find((g) => g.id === id)).filter(Boolean));
+    return saveGroups(ids.map((id) => groups.find((g) => g.id === id)).filter(Boolean));
   };
   box.addEventListener('pointerdown', (e) => {
-    const grip = e.target.closest('.group-grip');
+    const grip = e.target.closest('.ms-grip');
     if (!grip || e.button > 0) return;
     e.preventDefault();
-    const sec = grip.closest('.group-section');
-    box.setPointerCapture(e.pointerId);
-    sec.classList.add('dragging');
-    const id = e.pointerId;
-    const move = (ev) => {
-      if (ev.pointerId !== id) return;
-      const others = [...box.querySelectorAll(':scope > .group-section')].filter((x) => x !== sec);
-      const after = others.find((x) => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
-      if (after) { if (after !== sec.nextElementSibling) box.insertBefore(sec, after); }
-      else if (box.lastElementChild !== sec) box.append(sec);
-    };
-    const up = (ev) => {
-      if (ev.pointerId !== id) return;
-      box.removeEventListener('pointermove', move);
-      box.removeEventListener('pointerup', up);
-      box.removeEventListener('pointercancel', up);
-      sec.classList.remove('dragging');
-      saveGroupOrder();
-    };
-    box.addEventListener('pointermove', move);
-    box.addEventListener('pointerup', up);
-    box.addEventListener('pointercancel', up);
-  });
-  box.addEventListener('keydown', (e) => {
-    const grip = e.target.closest('.group-grip');
-    if (!grip || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
-    e.preventDefault();
-    const sec = grip.closest('.group-section');
-    const prev = sec.previousElementSibling?.matches('.group-section') ? sec.previousElementSibling : null;
-    const next = sec.nextElementSibling;
-    if (e.key === 'ArrowUp' && prev) box.insertBefore(sec, prev);
-    if (e.key === 'ArrowDown' && next) box.insertBefore(next, sec);
-    grip.focus();
-    saveGroupOrder();
-  });
-  // Screens: drag a screen's ⋮⋮ handle within or between groups, or out of a group ("No group").
-  // A copy follows the pointer; a dashed gap shows where it will land; the target list lights up.
-  box.addEventListener('pointerdown', (e) => {
-    const grip = e.target.closest('.screen-grip');
-    if (!grip || e.button > 0) return;
-    e.preventDefault();
-    const li = grip.closest('li');
-    box.setPointerCapture(e.pointerId);   // on the whole box: moving the row would drop the handle's capture
-    const r0 = li.getBoundingClientRect();
+    const item = grip.closest('[data-id]');
+    const grid = item.parentElement;
+    const isScreen = grid.dataset.grid === 'screens';
+    // On the window's body: moving the item would drop the handle's capture, and on the window itself the
+    // click that ends a drag would count as a tap outside it, and close it.
+    scroller.setPointerCapture(e.pointerId);
+    const r0 = item.getBoundingClientRect();
     const dx = e.clientX - r0.left, dy = e.clientY - r0.top;
-    const ghost = li.cloneNode(true);
+    const ghost = item.cloneNode(true);
     ghost.classList.add('drag-ghost');
-    Object.assign(ghost.style, { width: `${r0.width}px`, left: '0px', top: '0px', transform: `translate(${r0.left}px, ${r0.top}px) rotate(-1.5deg)` });
-    document.body.append(ghost);
-    li.classList.add('drag-gap');
-    li.style.pointerEvents = 'none';      // so we can see what's underneath it
-    box.classList.add('dragging-screen'); // shows the "No group" area even when it's empty
+    const place = (x, y) => { ghost.style.transform = `translate(${x - dx}px, ${y - dy}px) rotate(-1.5deg)`; };
+    Object.assign(ghost.style, { width: `${r0.width}px`, left: '0px', top: '0px' });
+    place(e.clientX, e.clientY);
+    box.append(ghost);                    // inside the window, so it shows above it
+    item.classList.add('drag-gap');
+    item.style.pointerEvents = 'none';    // so we can see what's underneath it
+    box.classList.toggle('dragging-screen', isScreen);
     document.body.classList.add('grabbing');
-    const scroller = box.closest('.drawer') || box.parentElement;
     const id = e.pointerId;
-    let dropHead = null;
-    let litList = null;
-    const light = (list) => { if (litList === list) return; litList?.classList.remove('drop-list'); litList = list; list?.classList.add('drop-list'); };
+    let drop = null;
     const move = (ev) => {
       if (ev.pointerId !== id) return;
-      ghost.style.transform = `translate(${ev.clientX - dx}px, ${ev.clientY - dy}px) rotate(-1.5deg)`;
-      // near the top or bottom of the menu: scroll it
+      place(ev.clientX, ev.clientY);
       const sr = scroller.getBoundingClientRect();
       if (ev.clientY < sr.top + 48) scroller.scrollTop -= 14;
       else if (ev.clientY > sr.bottom - 48) scroller.scrollTop += 14;
       const el = document.elementFromPoint(ev.clientX, ev.clientY);
-      const head = el?.closest('.group-head');
-      dropHead?.classList.remove('drop-here');
-      dropHead = null;
-      if (head && box.contains(head) && head.nextElementSibling?.hidden) { dropHead = head; head.classList.add('drop-here'); light(null); return; }
-      const list = el?.closest('.screen-list') || (head && box.contains(head) ? head.nextElementSibling : null);
-      if (!list || !box.contains(list)) return;
-      light(list);
-      const items = [...list.querySelectorAll(':scope > li[data-id]')].filter((x) => x !== li);
-      const after = items.find((x) => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
-      if (after) { if (after !== li.nextSibling) list.insertBefore(li, after); }
-      else if (list.lastElementChild !== li) list.append(li);
+      const onto = isScreen ? el?.closest('[data-drop]') : null;
+      if (onto !== drop) { drop?.classList.remove('drop-here'); onto?.classList.add('drop-here'); drop = onto; }
+      if (drop) return;
+      const over = el?.closest('[data-id]');
+      if (!over || over === item || over.parentElement !== grid) return;
+      const list = itemsIn(grid);
+      grid.insertBefore(item, list.indexOf(item) < list.indexOf(over) ? over.nextSibling : over);
     };
-    const up = (ev) => {
+    const up = async (ev) => {
       if (ev.pointerId !== id) return;
       box.removeEventListener('pointermove', move);
       box.removeEventListener('pointerup', up);
       box.removeEventListener('pointercancel', up);
       ghost.remove();
-      li.classList.remove('drag-gap');
-      li.style.pointerEvents = '';
-      light(null);
+      item.classList.remove('drag-gap');
+      item.style.pointerEvents = '';
+      drop?.classList.remove('drop-here');
       box.classList.remove('dragging-screen');
       document.body.classList.remove('grabbing');
-      if (dropHead) { dropHead.classList.remove('drop-here'); dropHead.nextElementSibling.append(li); }
-      saveScreenOrder(listEntries(box)).then(() => renderDrawer());
+      if (ev.type !== 'pointercancel') {
+        if (drop) {
+          const s = await db.getScreen(item.dataset.id);
+          if (s) await setScreenGroup(s, drop.dataset.drop);
+        } else await saveOrder(grid);
+      }
+      done();
     };
     box.addEventListener('pointermove', move);
     box.addEventListener('pointerup', up);
     box.addEventListener('pointercancel', up);
   });
-  box.addEventListener('keydown', (e) => {
-    const grip = e.target.closest('.screen-grip');
-    if (!grip || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  box.addEventListener('keydown', async (e) => {
+    const grip = e.target.closest('.ms-grip');
+    const by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+    if (!grip || !by) return;
     e.preventDefault();
-    const li = grip.closest('li');
-    const list = li.parentElement;
-    if (e.key === 'ArrowUp' && li.previousElementSibling) list.insertBefore(li, li.previousElementSibling);
-    if (e.key === 'ArrowDown' && li.nextElementSibling) list.insertBefore(li.nextElementSibling, li);
+    const item = grip.closest('[data-id]');
+    const grid = item.parentElement;
+    const list = itemsIn(grid);
+    const other = list[list.indexOf(item) + by];
+    if (!other) return;
+    grid.insertBefore(item, by > 0 ? other.nextSibling : other);
     grip.focus();
-    saveScreenOrder(listEntries(box));
+    await saveOrder(grid);
   });
 }
 
-// ---------- screen groups ----------
+// ---------- folders of screens (called "groups" in the code and in saved files) ----------
 async function setScreenGroup(s, groupId) {
   const target = s.id === screen.id ? screen : (await db.getScreen(s.id)) || s;
   if (groupId) target.group = groupId; else delete target.group;
   if (target === screen) persist.flush(); else await db.putScreen(target);
 }
-/** The 📁 button on a screen: choose its group (or make one). Works without dragging, e.g. on a smartboard. */
-async function moveToGroupDialog(s) {
-  const groups = await getGroups();
-  const pick = async (gid) => { dlg.close(); await setScreenGroup(s, gid); renderDrawer(); };
-  const dlg = modal(`Put “${s.name}” in a group`,
-    h('div', { class: 'group-pick' },
-      ...groups.map((g) => h('button', { class: `group-choice${s.group === g.id ? ' on' : ''}`, style: { '--gc': g.colour }, onclick: () => pick(g.id) }, h('span', { class: 'gdot' }), g.name)),
-      h('button', { class: `group-choice${!groups.some((g) => g.id === s.group) ? ' on' : ''}`, onclick: () => pick('') }, h('span', { class: 'gdot none' }), 'No group'),
-    ),
-    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: async () => { dlg.close(); const g = await newGroup(); if (g) { await setScreenGroup(s, g.id); renderDrawer(); } } }, '+ New group…')),
-  );
-}
 async function newGroup() {
-  const name = await ask('New group — e.g. 4K, Science, Routines');
+  const name = await ask('New folder — e.g. 4K, Science, Routines');
   if (!name) return null;
   const g = await addGroup(name);
   renderDrawer();
@@ -590,66 +543,183 @@ function groupColourDialog(g) {
   );
 }
 async function deleteGroup(g, count) {
-  if (count && !confirm(`Delete the group “${g.name}”? Its ${count} screen${count === 1 ? '' : 's'} stay, just without a group.`)) return;
+  if (count && !confirm(`Delete the folder “${g.name}”? Its ${count} screen${count === 1 ? '' : 's'} stay, just not in a folder.`)) return;
   for (const s of await db.listScreens()) if (s.group === g.id) await setScreenGroup(s, '');
   await removeGroup(g.id);
   renderDrawer();
 }
 
-/** The screen list in the menu: recently used, screens without a group, then each group (open or closed). */
-async function screenListSection(screens) {
-  forgetGroups();   // another tab may have changed them
-  const groups = await getGroups();
-  const known = new Set(groups.map((g) => g.id));
-  const groupOf = (s) => (known.has(s.group) ? s.group : '');
-  const colourOf = (s) => groups.find((g) => g.id === groupOf(s))?.colour;
-  const row = (s) => h('li', { class: s.id === screen.id ? 'current' : '', 'data-id': s.id, style: colourOf(s) ? { '--gc': colourOf(s) } : null },
-    screens.length > 1 ? h('button', { class: 'screen-grip', title: 'Drag to move this screen up or down, or into a group', 'aria-label': `Move ${s.name} (drag, or use the up and down arrow keys)` }, '⋮⋮') : null,
-    h('button', { class: 'screen-open', onclick: async () => { await openScreen((await db.getScreen(s.id)) || s); closeDrawer(); } },
-      h('span', { class: 'sname' }, s.name),
-      h('span', { class: 'smeta' }, `${s.widgets.length} widget${s.widgets.length === 1 ? '' : 's'}`),
-    ),
-    groups.length ? h('button', { class: 'w-btn', title: 'Put in a group', 'aria-label': `Put ${s.name} in a group`, onclick: () => moveToGroupDialog(s) }, '📁') : null,
-    h('button', { class: 'w-btn', title: 'Rename', 'aria-label': `Rename ${s.name}`, onclick: () => renameScreen(s) }, '✎'),
-    h('button', { class: 'w-btn', title: 'Duplicate', 'aria-label': `Duplicate ${s.name}`, onclick: () => duplicateScreen(s) }, '⧉'),
-    h('button', { class: 'w-btn close', title: 'Delete', 'aria-label': `Delete ${s.name}`, onclick: () => deleteScreen(s) }, '🗑'),
-  );
-  // Recently used: once there are enough screens for the list to get long.
-  let recent = null;
-  if (screens.length >= 6) {
-    const ids = (await db.getMeta('recentScreens', [])).filter((id) => id !== screen.id);
-    const picks = ids.map((id) => screens.find((s) => s.id === id)).filter(Boolean).slice(0, 4);
-    if (picks.length) {
-      recent = h('div', { class: 'recent-screens' },
-        h('span', { class: 'recent-label' }, 'Recently used'),
-        ...picks.map((s) => h('button', { class: 'recent-chip', style: colourOf(s) ? { '--gc': colourOf(s) } : null, onclick: async () => { await openScreen((await db.getScreen(s.id)) || s); closeDrawer(); } },
-          colourOf(s) ? h('span', { class: 'gdot' }) : null, s.name)));
-    }
-  }
-  const box = h('div', { class: 'screen-groups' },
-    h('ul', { class: 'screen-list', 'data-group': '' }, ...screens.filter((s) => !groupOf(s)).map(row)),
+// ---------- 🗂️ My screens: folders, and a small picture of each screen ----------
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const folderIcon = () => h('span', { class: 'folder-icon', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24"><path d="M2 6.5A2.5 2.5 0 0 1 4.5 4h4.2c.7 0 1.3.3 1.8.8L12 6.5h7.5A2.5 2.5 0 0 1 22 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5z" fill="currentColor"/></svg>' });
+
+/** A small picture of a screen, drawn from where its widgets are. */
+function screenThumb(s) {
+  const bg = s.background || {};
+  const el = h('span', { class: 'ms-thumb', 'aria-hidden': 'true' },
+    ...(s.widgets || []).map((w) => h('span', {
+      class: `mst-w${/dark/.test(w.theme || '') ? ' dark' : ''}`,
+      style: {
+        left: `${w.x * 100}%`, top: `${w.y * 100}%`, width: `${w.w * 100}%`, height: `${w.h * 100}%`,
+        background: w.type === 'text' && w.state?.bg ? w.state.bg : null,
+        fontSize: `${Math.min(w.w * 1.78, w.h) * 55}cqh`,
+      },
+    }, h('span', {}, WIDGETS[w.type]?.icon || ''))));
+  el.style.backgroundImage = GRADIENTS[bg.value] || GRADIENTS.sky;
+  const picture = (url) => { if (url) el.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`; };
+  if (bg.type === 'color') { el.style.backgroundImage = 'none'; el.style.backgroundColor = bg.value; }
+  else if (bg.type === 'anim') el.style.background = (ANIMS[bg.preset] || ANIMS.aurora).base;
+  else if (bg.lib) loadLibrary().then((items) => { const it = items.find((x) => x.file === bg.lib); if (it?.thumb) picture(libURL(it.thumb, it.v)); });
+  else if (bg.type === 'image') { if (bg.assetId) assetURL(bg.assetId).then(picture); else if (/^https?:\/\//.test(bg.value || '')) picture(bg.value); }
+  else if (bg.type === 'slides' && bg.assetIds?.[0]) assetURL(bg.assetIds[0]).then(picture);
+  return el;
+}
+
+/** A small menu beside a ⋯ button. items: [icon, label, action, 'danger' | 'keep'] ('keep' leaves it open). */
+let popMenu = null;
+function closePopMenu() { popMenu?.close(); }
+function openPopMenu(btn, items, title = '') {
+  const again = popMenu?.btn === btn;
+  closePopMenu();
+  if (again && !title) return;
+  const host = btn.closest('dialog') || document.body;
+  const el = h('div', { class: 'pop-menu' },
+    title ? h('div', { class: 'pop-title' }, title) : null,
+    ...items.map(([icon, label, fn, kind]) => h('button', { class: kind === 'danger' ? 'danger' : '', onclick: () => { if (kind !== 'keep') closePopMenu(); fn(); } },
+      icon instanceof Node ? icon : h('span', { class: 'pi', 'aria-hidden': 'true' }, icon), h('span', { class: 'pl' }, label), kind === 'keep' ? h('span', { 'aria-hidden': 'true' }, '›') : null)));
+  host.append(el);
+  const b = btn.getBoundingClientRect();
+  const left = Math.max(8, Math.min(b.right - el.offsetWidth, innerWidth - el.offsetWidth - 8));
+  const below = b.bottom + 4 + el.offsetHeight <= innerHeight - 8;
+  Object.assign(el.style, { left: `${left}px`, top: `${below ? b.bottom + 4 : Math.max(8, b.top - 4 - el.offsetHeight)}px` });
+  btn.setAttribute('aria-expanded', 'true');
+  const outside = (e) => { if (!el.contains(e.target) && !btn.contains(e.target)) closePopMenu(); };
+  const scrolled = (e) => { if (!el.contains(e.target)) closePopMenu(); };
+  const key = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePopMenu(); btn.focus(); return; }
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const all = [...el.querySelectorAll('button')];
+    all[(all.indexOf(document.activeElement) + step + all.length) % all.length].focus();
+  };
+  document.addEventListener('pointerdown', outside, true);
+  document.addEventListener('scroll', scrolled, true);
+  document.addEventListener('keydown', key, true);
+  popMenu = {
+    btn,
+    close() {
+      popMenu = null;
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('scroll', scrolled, true);
+      document.removeEventListener('keydown', key, true);
+      btn.setAttribute('aria-expanded', 'false');
+      el.remove();
+    },
+  };
+  el.querySelector('button')?.focus({ preventScroll: true });
+}
+
+let refreshMyScreens = null;   // set while the My screens window is open
+async function showMyScreens() {
+  if (refreshMyScreens) return;
+  persist.flush();
+  let folder = '';   // the folder being looked at ('' = all folders)
+  const dlg = modal('My screens');
+  dlg.classList.add('myscreens');
+  const head = dlg.querySelector('.modal-head');
+  const body = dlg.querySelector('.modal-body');
+  const closeBtn = head.lastElementChild;
+  // "Deleted · Undo" messages have to show above this window, so they live inside it while it's open.
+  const toasts = $('#toasts');
+  const toastsHome = toasts.nextSibling;
+  dlg.append(toasts);
+  dlg.addEventListener('close', () => { closePopMenu(); refreshMyScreens = null; document.body.insertBefore(toasts, toastsHome?.parentNode === document.body ? toastsHome : null); });
+
+  const go = (id) => { folder = id; body.scrollTop = 0; render(); };
+  const open = async (s) => { dlg.close(); if (s.id !== screen.id) await openScreen((await db.getScreen(s.id)) || s); };
+
+  const moveMenu = (btn, s, groups) => openPopMenu(btn, [
     ...groups.map((g) => {
-      const items = screens.filter((s) => groupOf(s) === g.id);
-      const open = !g.collapsed;
-      const here = items.some((s) => s.id === screen.id);
-      return h('div', { class: 'group-section', 'data-group': g.id },
-        h('div', { class: `group-head${here ? ' has-current' : ''}`, style: { '--gc': g.colour } },
-          groups.length > 1 ? h('button', { class: 'group-grip', title: 'Drag to move this group up or down', 'aria-label': `Move the group ${g.name} (drag, or use the up and down arrow keys)` }, '⋮⋮') : null,
-          h('button', { class: 'group-toggle', 'aria-expanded': String(open), title: open ? 'Close this group' : 'Open this group', onclick: async () => { await updateGroup(g.id, { collapsed: open }); renderDrawer(); } },
-            h('span', { class: 'gchev', 'aria-hidden': 'true' }, open ? '▾' : '▸'),
-            h('span', { class: 'gdot' }),
-            h('span', { class: 'gname' }, g.name),
-            h('span', { class: 'gcount' }, `${items.length}${here && !open ? ' · here' : ''}`)),
-          h('button', { class: 'w-btn', title: 'Colour', 'aria-label': `Colour for ${g.name}`, onclick: () => groupColourDialog(g) }, '🎨'),
-          h('button', { class: 'w-btn', title: 'Rename group', 'aria-label': `Rename ${g.name}`, onclick: async () => { const n = await ask('Rename group', g.name); if (n) { await updateGroup(g.id, { name: n }); renderDrawer(); } } }, '✎'),
-          h('button', { class: 'w-btn close', title: 'Delete group (its screens stay)', 'aria-label': `Delete the group ${g.name}`, onclick: () => deleteGroup(g, items.length) }, '🗑'),
-        ),
-        h('ul', { class: 'screen-list group-list', 'data-group': g.id, hidden: !open, style: { '--gc': g.colour } }, ...items.map(row)),
-      );
+      const icon = folderIcon();
+      icon.style.color = g.colour;
+      return [icon, g.id === s.group ? `${g.name} ✓` : g.name, async () => { await setScreenGroup(s, g.id); renderDrawer(); }];
     }),
-  );
-  makeReorderable(box);
-  return [recent, box];
+    ...(groups.some((g) => g.id === s.group) ? [['↩', 'Take out of folder', async () => { await setScreenGroup(s, ''); renderDrawer(); }]] : []),
+    ['+', 'New folder…', async () => { const g = await newGroup(); if (g) { await setScreenGroup(s, g.id); renderDrawer(); } }],
+  ], 'Move to…');
+
+  const card = (s, groups, count) => {
+    const here = s.id === screen.id;
+    const more = h('button', { class: 'ms-more', 'aria-label': `More for ${s.name}`, 'aria-expanded': 'false', title: 'Rename, copy, move or delete', onclick: () => openPopMenu(more, [
+      ['✏️', 'Rename', () => renameScreen(s)],
+      ['⧉', 'Make a copy', () => duplicateScreen(s)],
+      ['📁', 'Move to folder', () => moveMenu(more, s, groups), 'keep'],
+      ['🗑️', 'Delete screen', () => deleteScreen(s), 'danger'],
+    ]) }, '⋯');
+    return h('div', { class: `ms-card${here ? ' current' : ''}`, 'data-id': s.id },
+      h('button', { class: 'ms-open', 'aria-label': `Open ${s.name}`, 'aria-current': here ? 'true' : null, onclick: () => open(s) },
+        screenThumb(s),
+        h('span', { class: 'ms-name' }, s.name),
+        h('span', { class: 'ms-meta' }, here ? 'You’re on this one' : `${plural(s.widgets.length, 'widget')}${s.paused ? ' · ⏸ paused' : ''}`)),
+      count > 1 || groups.length ? h('button', { class: 'ms-grip', title: 'Drag to move this screen, or drop it on a folder', 'aria-label': `Move ${s.name} (drag, or use the arrow keys)` }, '⋮⋮') : null,
+      more);
+  };
+  const grid = (list, groups, extra) => h('div', { class: 'ms-grid', 'data-grid': 'screens' }, ...list.map((s) => card(s, groups, list.length)), extra);
+
+  const folderTile = (g, items, count) => h('div', { class: 'ms-folder', 'data-id': g.id, 'data-drop': g.id, style: { '--gc': g.colour } },
+    h('button', { class: 'msf-open', 'aria-label': `Open the folder ${g.name}, ${plural(items.length, 'screen')}`, onclick: () => go(g.id) },
+      h('span', { class: 'msf-minis' }, ...items.slice(0, 3).map(screenThumb)),
+      h('span', { class: 'msf-name' }, g.name),
+      h('span', { class: 'msf-count' }, `${plural(items.length, 'screen')}${items.some((s) => s.id === screen.id) ? ' · you’re in here' : ''}`),
+      h('span', { class: 'msf-list' }, items.length ? items.map((s) => s.name).join(', ') : 'Empty. Drag a screen here, or use its ⋯ button.')),
+    count > 1 ? h('button', { class: 'ms-grip', title: 'Drag to move this folder', 'aria-label': `Move the folder ${g.name} (drag, or use the arrow keys)` }, '⋮⋮') : null);
+
+  const dashed = (label, note, onclick) => h('button', { class: 'ms-new', onclick }, h('b', {}, label), note ? h('span', {}, note) : null);
+
+  let turn = 0;
+  async function render() {
+    const mine = ++turn;
+    forgetGroups();   // another tab may have changed them
+    const groups = await getGroups();
+    const screens = await sortedScreens();
+    if (mine !== turn || !dlg.isConnected) return;   // a newer redraw is on its way
+    closePopMenu();
+    const known = new Set(groups.map((g) => g.id));
+    const inGroup = (id) => screens.filter((s) => (known.has(s.group) ? s.group : '') === id);
+    const g = groups.find((x) => x.id === folder);
+    if (!g) folder = '';
+    const items = inGroup(folder);
+    if (g) {
+      head.replaceChildren(
+        h('button', { class: 'btn ms-back', 'data-drop': '', onclick: () => go('') }, '‹ My screens'),
+        h('h2', {}, `${g.name} folder`), closeBtn);
+      body.replaceChildren(
+        h('div', { class: 'ms-folderbar', style: { '--gc': g.colour } },
+          folderIcon(),
+          h('div', { class: 'msb-text' }, h('b', {}, plural(items.length, 'screen')), h('small', {}, 'Deleting a folder keeps its screens.')),
+          h('button', { class: 'btn', onclick: async () => { const n = await ask('Rename folder', g.name); if (n) { await updateGroup(g.id, { name: n }); renderDrawer(); } } }, 'Rename'),
+          h('button', { class: 'btn', onclick: () => groupColourDialog(g) }, 'Colour'),
+          h('button', { class: 'btn danger', onclick: () => deleteGroup(g, items.length) }, 'Delete folder')),
+        grid(items, groups, dashed(`+ New screen in ${g.name}`, '', () => newScreenDialog(g.id, dlg))));
+      return;
+    }
+    head.replaceChildren(
+      h('div', { class: 'ms-title' }, h('h2', {}, 'My screens'), h('p', {}, 'A screen is one saved layout of widgets. Tap one to open it.')),
+      h('button', { class: 'btn primary', onclick: () => newScreenDialog('', dlg) }, '+ New screen'), closeBtn);
+    const folders = h('section', {},
+      h('h3', {}, 'Folders'),
+      h('p', { class: 'ms-note' }, groups.length ? 'A folder keeps related screens together. Tap one to see the screens inside.' : 'A folder keeps related screens together, like one for each class.'),
+      h('div', { class: 'ms-grid', 'data-grid': 'folders' },
+        ...groups.map((x) => folderTile(x, inGroup(x.id), groups.length)),
+        dashed('+ New folder', 'For a class, subject or routine', () => newGroup())));
+    const loose = items.length ? h('section', {}, groups.length ? h('h3', {}, 'Screens not in a folder') : null, grid(items, groups)) : null;
+    // Before there are any folders, the screens themselves come first.
+    body.replaceChildren(...(groups.length ? [folders, loose] : [loose, folders]).filter(Boolean));
+  }
+  makeReorderable(dlg, { scroller: body, done: render });
+  refreshMyScreens = render;
+  await render();
 }
 
 // ---------- modal helper ----------
@@ -678,18 +748,30 @@ function ask(title, value = '') {
   });
 }
 
-// ---------- menu drawer ----------
+// ---------- ☰ menu: a short list; each job opens its own window ----------
 const drawer = $('#drawer');
+const scrim = h('div', { class: 'drawer-scrim', 'data-no-undo': true, onclick: () => closeDrawer() });
+drawer.before(scrim);
+const menuOpener = $('#menu-btn');
+menuOpener.setAttribute('aria-expanded', 'false');
 function closeDrawer() {
+  if (drawer.contains(document.activeElement)) menuOpener.focus({ preventScroll: true });
   drawer.classList.remove('open');
   drawer.setAttribute('aria-hidden', 'true');
+  menuOpener.setAttribute('aria-expanded', 'false');
 }
 async function openDrawer() {
   await renderDrawer();
   drawer.classList.add('open');
   drawer.setAttribute('aria-hidden', 'false');
+  menuOpener.setAttribute('aria-expanded', 'true');
+  drawer.querySelector('button')?.focus({ preventScroll: true });
 }
-$('#menu-btn').addEventListener('click', () => (drawer.classList.contains('open') ? closeDrawer() : openDrawer()));
+// Tapping anything else, like the widget bar, closes the menu too.
+document.addEventListener('pointerdown', (e) => {
+  if (drawer.classList.contains('open') && !drawer.contains(e.target) && !menuOpener.contains(e.target)) closeDrawer();
+}, true);
+menuOpener.addEventListener('click', () => (drawer.classList.contains('open') ? closeDrawer() : openDrawer()));
 // Tap the screen name: quickly switch to another screen (like the class picker).
 nameBtn.setAttribute('aria-haspopup', 'dialog');
 nameBtn.title = 'Switch screen';
@@ -697,8 +779,8 @@ nameBtn.addEventListener('click', () => showScreenPicker());
 
 /**
  * The quick switcher (tap the screen's name). With a few screens it shows them all. With more, it shows
- * the screens in this screen's group (or the ungrouped ones), in their usual order so they stay put,
- * then up to four recently used ones from elsewhere; "All screens…" opens the menu.
+ * the screens in this screen's folder (or the ungrouped ones), in their usual order so they stay put,
+ * then up to four recently used ones from elsewhere; "All screens…" opens My screens.
  */
 const SHOW_ALL_UP_TO = 8;
 const RECENT_IN_SWITCHER = 4;
@@ -739,7 +821,7 @@ async function showScreenPicker() {
     const shown = new Set(here.map((s) => s.id));
     const recent = (await db.getMeta('recentScreens', [])).map((id) => all.find((s) => s.id === id)).filter((s) => s && !shown.has(s.id)).slice(0, RECENT_IN_SWITCHER);
     body = [
-      h('h3', { class: 'switch-head', style: g ? { '--gc': g.colour } : null }, g ? h('span', { class: 'gdot' }) : null, g ? g.name : 'Not in a group'),
+      h('h3', { class: 'switch-head', style: g ? { '--gc': g.colour } : null }, g ? h('span', { class: 'gdot' }) : null, g ? g.name : 'Not in a folder'),
       grid(here),
       recent.length ? h('h3', { class: 'switch-head' }, 'Recently used') : null,
       recent.length ? grid(recent) : null,
@@ -748,122 +830,98 @@ async function showScreenPicker() {
   const dlg = modal('Which screen?',
     ...body,
     h('div', { class: 'row' },
-      all.length > SHOW_ALL_UP_TO ? h('button', { class: 'btn primary', onclick: () => { dlg.close(); openDrawer(); } }, `☰ All screens (${all.length})…`) : null,
+      all.length > SHOW_ALL_UP_TO ? h('button', { class: 'btn primary', onclick: () => { dlg.close(); showMyScreens(); } }, `🗂️ All screens (${all.length})…`) : null,
       h('button', { class: 'btn', onclick: () => { dlg.close(); renameScreen(screen); } }, '✎ Rename this screen'),
       h('button', { class: 'btn', onclick: () => { dlg.close(); newScreenDialog(); } }, '+ New screen'),
-      all.length <= SHOW_ALL_UP_TO ? h('button', { class: 'btn', onclick: () => { dlg.close(); openDrawer(); } }, '☰ More…') : null,
+      all.length <= SHOW_ALL_UP_TO ? h('button', { class: 'btn', onclick: () => { dlg.close(); showMyScreens(); } }, '🗂️ Organise…') : null,
     ),
   );
 }
 
+/** Redraw the ☰ menu, and the My screens window if it's open, after something in them changes. */
 async function renderDrawer() {
-  const screens = await sortedScreens();
-  const [recent, groupsBox] = await screenListSection(screens);
-
-  // The menu is a set of colour-coded cards, with a bar of shortcuts at the top that stays put while
-  // the menu scrolls (tap one to jump to that card).
-  const cards = [
-    menuCard('screens', '🗂️', 'My screens', [
-      h('div', { class: 'row new-row' },
-        h('button', { class: 'btn primary', onclick: newScreenDialog }, '+ New screen'),
-        h('button', { class: 'btn', title: 'A group keeps screens together, e.g. one per class or subject. Close a group to hide its screens.', onclick: () => newGroup() }, '+ New group'),
-      ),
-      ...(recent ? [recent] : []),
-      groupsBox,
-    ]),
-    menuCard('this', '🖼️', 'This screen', [
-      h('div', { class: 'menu-grid' },
-        menuBtn('🖼️', 'Background', backgroundDialog),
-        menuBtn('🎨', 'Widget theme & text size', () => { closeDrawer(); themeDialog(); }),
-        screen.paused
-          ? menuBtn('▶', 'Carry on', () => { resumeScreen(); closeDrawer(); })
-          : menuBtn('⏸', 'Pause screen', () => { pauseScreen(); closeDrawer(); }),
-        menuBtn('📸', 'Save a picture (JPG or PDF)', () => { closeDrawer(); screenshotDialog(screen.name); }),
-        menuBtn('🧹', 'Clear widgets', () => { if (screen.paused) { toast('Carry on with the paused screen first.'); return; } if (confirm('Remove all widgets from this screen?')) board.clearAll(); }, null, 'danger'),
-      ),
-    ]),
-    menuCard('save', '💾', 'Save & share', [
-      h('p', { class: 'menu-saved' }, '✓ Your screens save themselves in this browser as you go.'),
-      h('h4', { class: 'menu-sub' }, 'Keep a safe copy'),
-      backupLine(await backupStatus()),
-      h('h4', { class: 'menu-sub' }, 'Send a copy'),
-      h('div', { class: 'menu-grid' },
-        menuBtn('🔗', 'Send a copy as a link', () => { closeDrawer(); shareDialog(); }, 'Makes a link holding a copy of this screen as it is now. It isn’t a live link: changes made later — by you, or by whoever opens it — stay separate. Pictures, clips and sounds from this computer aren’t included (Save to a file carries them).'),
-        menuBtn('💾', 'Save to a file', () => { closeDrawer(); exportDialog(); }, 'Choose some screens to save as a .classroom file — to send to a colleague or take to another computer. It’s a copy: pictures, sounds, groups and (if you tick it) class lists go too, and later changes stay separate.'),
-      ),
-      h('h4', { class: 'menu-sub' }, 'Bring screens in'),
-      h('div', { class: 'menu-grid' },
-        menuBtn('📂', 'Add screens from a file', () => { closeDrawer(); importDialog(); }, 'Open a .classroom file and choose which of its screens to add. Your own screens stay as they are.'),
-      ),
-      h('p', { class: 'hint menu-note' }, 'Links and files are copies, not live links: once sent, the screens on each computer change separately. To bring an updated version back, add it from a new link or file.'),
-    ]),
-    menuCard('classes', '👥', 'Classes', [
-      h('div', { class: 'menu-grid' },
-        menuBtn('👥', 'Classes & student lists', () => { closeDrawer(); showClassManager(); }),
-      ),
-    ]),
-    menuCard('options', '⚙️', 'Options', [
-      h('div', { class: 'stack' },
-        toggle('Snap widgets to a grid', board.snap, (v) => { board.snap = v; db.setMeta('snap', v); }),
-        toggle('Hide widget title bars (tap a widget to show)', document.body.classList.contains('clean'), (v) => { document.body.classList.toggle('clean', v); db.setMeta('clean', v); }),
-        toggle('Large buttons', document.body.classList.contains('large'), (v) => { document.body.classList.toggle('large', v); db.setMeta('large', v); }),
-      ),
-    ]),
-    menuCard('help', '❓', 'Help', [
-      h('div', { class: 'menu-grid' },
-        menuBtn('👋', 'Welcome & quick overview', () => { closeDrawer(); showWelcome(); }),
-        menuBtn('✨', 'What’s new', () => { closeDrawer(); showWhatsNew(); }),
-        menuBtn('🔔', 'Keep alarms ringing (stop tabs sleeping)', showSoundHelp),
-        menuBtn('💛', 'Ways to help', () => { closeDrawer(); showWaysToHelp(); }),
-      ),
-    ]),
-  ];
-  const jump = h('nav', { class: 'menu-jump', 'aria-label': 'Menu sections' },
-    ...cards.map((c) => h('button', { class: `jump-chip mc-${c.dataset.key}`, title: c.dataset.title, onclick: () => drawer.scrollTo({ top: c.offsetTop - drawer.querySelector('.drawer-top').offsetHeight - 10, behavior: 'smooth' }) },
-      h('span', { 'aria-hidden': 'true' }, c.dataset.icon), h('span', { class: 'jump-label' }, c.dataset.short))));
-
-  // Light up the shortcut for the card at the top of the menu as it scrolls.
-  drawer.onscroll = () => {
-    const line = drawer.querySelector('.drawer-top').getBoundingClientRect().bottom + 24;
-    const atEnd = drawer.scrollTop + drawer.clientHeight >= drawer.scrollHeight - 4;
-    let on = cards[0];
-    for (const c of cards) if (c.getBoundingClientRect().top <= line) on = c;
-    if (atEnd) on = cards.find((c) => c.getBoundingClientRect().top <= line + 200 && c === cards[cards.length - 1]) || on;
-    jump.querySelectorAll('.jump-chip').forEach((chip, i) => chip.classList.toggle('on', cards[i] === on));
-  };
+  refreshMyScreens?.();
+  if (!screen) return;
+  const [screens, groups, backup] = await Promise.all([db.listScreens(), getGroups(), backupStatus()]);
+  const then = (fn) => () => { closeDrawer(); fn(); };
+  const tile = (icon, label, fn, kind = '') => h('button', { class: `menu-tile${kind ? ` ${kind}` : ''}`, onclick: then(fn) }, h('span', { class: 'mi', 'aria-hidden': 'true' }, icon), h('span', {}, label));
+  const row = (icon, label, note, fn, badge) => h('button', { class: 'menu-row', 'aria-haspopup': 'dialog', onclick: then(fn) },
+    h('span', { class: 'mi', 'aria-hidden': 'true' }, icon),
+    h('span', { class: 'mr-text' }, h('b', {}, label), h('small', {}, note)),
+    badge ? h('span', { class: 'menu-badge' }, badge) : null,
+    h('span', { class: 'mr-go', 'aria-hidden': 'true' }, '›'));
   drawer.replaceChildren(
-    h('div', { class: 'drawer-top' },
-      h('div', { class: 'drawer-head' }, h('h2', {}, 'Menu'), h('button', { class: 'w-btn', 'aria-label': 'Close menu', onclick: closeDrawer }, '✕')),
-      jump),
-    ...cards,
-    h('p', { class: 'hint menu-made' }, 'Made by teachers, for teachers. Free for everyone. ', h('button', { class: 'linkish', onclick: () => { closeDrawer(); showWaysToHelp(); } }, '💛 Ways to help')),
+    h('h2', { class: 'menu-here' }, 'On this screen: ', h('b', {}, screen.name)),
+    h('div', { class: 'menu-tiles' },
+      tile('🖼️', 'Background', backgroundDialog),
+      tile('🎨', 'Theme & text size', themeDialog),
+      tile('✏️', 'Rename', () => renameScreen(screen)),
+      screen.paused ? tile('▶️', 'Carry on', resumeScreen) : tile('⏸️', 'Pause', pauseScreen),
+      tile('📸', 'Save a picture', () => screenshotDialog(screen.name)),
+      tile('🧹', 'Clear widgets', () => {
+        if (screen.paused) { toast('Carry on with the paused screen first.'); return; }
+        if (confirm('Remove all widgets from this screen?')) board.clearAll();
+      }, 'danger')),
+    h('nav', { class: 'menu-rows', 'aria-label': 'Menu' },
+      row('🗂️', 'My screens', `${plural(screens.length, 'screen')}${groups.length ? ` · ${plural(groups.length, 'folder')}` : ''}`, showMyScreens),
+      row('👥', 'Classes', 'Student lists', showClassManager),
+      row('💾', 'Save & share', 'Back up, send, bring in', showSaveShare, backup.stale ? 'Back up' : ''),
+      row('⚙️', 'Options', 'Grid, title bars, button size', showOptions),
+      row('❓', 'Help', 'Overview, what’s new, alarms', showHelpMenu)),
   );
-  drawer.onscroll();
-}
-const SHORT = { screens: 'Screens', this: 'This screen', save: 'Save', classes: 'Classes', options: 'Options', help: 'Help' };
-/** One section of the ☰ menu: a tinted card with a coloured heading. */
-function menuCard(key, icon, title, content) {
-  const id = `menu-${key}`;
-  const card = h('section', { class: `menu-card mc-${key}`, 'aria-labelledby': `${id}-h` },
-    h('h3', { class: 'menu-card-head', id: `${id}-h` }, h('span', { class: 'mch-icon', 'aria-hidden': 'true' }, icon), title),
-    ...content);
-  Object.assign(card.dataset, { key, icon, title, short: SHORT[key] || title });
-  return card;
-}
-/** ☰ → Save & share: when everything was last saved to a file, with a gentle warning when it's been a while. */
-function backupLine(b) {
-  return h('div', { class: `menu-backup${b.stale ? ' stale' : ''}` },
-    h('span', {}, b.stale ? (b.last ? `⚠ Last backed up to a file ${b.when}.` : '⚠ Not backed up to a file yet.') : `✓ Last backed up to a file ${b.when}.`),
-    h('button', { class: `btn small${b.stale ? ' primary' : ''}`, title: 'Saves every screen and every class list into one .classroom file in your Downloads, in one click. Keep it somewhere safe (like OneDrive) — if this browser is ever cleared, add the screens back from it.', onclick: () => { closeDrawer(); downloadBackup(); } }, '⬇ Back up everything'),
-  );
-}
-const menuBtn = (icon, label, onclick, tip, kind = '') => h('button', { class: `menu-btn${kind ? ` ${kind}` : ''}`, onclick, title: tip || null }, h('span', { class: 'mi', 'aria-hidden': 'true' }, icon), h('span', {}, label));
-function toggle(label, checked, onChange) {
-  const c = h('input', { type: 'checkbox', onchange: (e) => onChange(e.target.checked) });
-  c.checked = checked;
-  return h('label', { class: 'check' }, c, h('span', {}, label));
 }
 
+/** One big button in a window, with a line saying what it does (tooltips can't be read on a touch screen). */
+const choiceBtn = (icon, label, note, onclick, kind = '') => h('button', { class: `choice${kind ? ` ${kind}` : ''}`, onclick },
+  h('span', { class: 'mi', 'aria-hidden': 'true' }, icon), h('span', {}, h('b', {}, label), h('small', {}, note)));
+
+/** ☰ → Save & share. */
+async function showSaveShare() {
+  const b = await backupStatus();
+  const then = (fn) => () => { dlg.close(); fn(); };
+  const last = b.last ? `Last backed up ${b.when}.` : 'Not backed up yet.';
+  const dlg = modal('Save & share',
+    h('section', {},
+      h('h3', {}, 'Keep a safe copy'),
+      h('p', { class: 'ms-note' }, 'Your screens save by themselves in this browser. A backup protects them if the browser is ever cleared.'),
+      choiceBtn('⬇️', 'Back up everything', `All screens and class lists in one file. ${b.stale ? '⚠ ' : '✓ '}${last}`, then(downloadBackup), b.stale ? 'primary' : '')),
+    h('section', {},
+      h('h3', {}, 'Send a copy'),
+      h('p', { class: 'ms-note' }, 'They get their own copy. Changes made later, by you or them, don’t carry across.'),
+      h('div', { class: 'choice-pair' },
+        choiceBtn('🔗', 'As a link', 'Just this screen. Leaves out pictures, clips and sounds from this computer.', then(shareDialog)),
+        choiceBtn('💾', 'As a file', 'Choose the screens. Includes pictures, sounds and folders.', then(() => exportDialog())))),
+    h('section', {},
+      h('h3', {}, 'Bring screens in'),
+      choiceBtn('📂', 'Add screens from a file', 'From a colleague or your own backup. Your screens stay as they are.', then(importDialog))));
+  dlg.classList.add('menu-window', 'wide');
+}
+
+/** ☰ → Options. */
+function showOptions() {
+  const option = (label, note, checked, onChange) => {
+    const c = h('input', { type: 'checkbox', class: 'switch', onchange: (e) => onChange(e.target.checked) });
+    c.checked = checked;
+    return h('label', { class: 'choice' }, h('span', {}, h('b', {}, label), h('small', {}, note)), c);
+  };
+  const body = (cls, key) => (v) => { document.body.classList.toggle(cls, v); db.setMeta(key, v); };
+  modal('Options',
+    option('Snap widgets to a grid', 'Widgets line up neatly when you move them.', board.snap, (v) => { board.snap = v; db.setMeta('snap', v); }),
+    option('Hide widget title bars', 'For a cleaner display. Tap a widget to show its bar.', document.body.classList.contains('clean'), body('clean', 'clean')),
+    option('Large buttons', 'Easier to tap on a smartboard.', document.body.classList.contains('large'), body('large', 'large')),
+  ).classList.add('menu-window');
+}
+
+/** ☰ → Help. */
+function showHelpMenu() {
+  const then = (fn) => () => { dlg.close(); fn(); };
+  const dlg = modal('Help',
+    choiceBtn('👋', 'Welcome & quick overview', 'A short look at the main parts.', then(showWelcome)),
+    choiceBtn('✨', 'What’s new', 'The latest changes.', then(showWhatsNew)),
+    choiceBtn('🔔', 'Keep alarms ringing', 'Stop the browser putting this tab to sleep.', then(showSoundHelp)),
+    choiceBtn('💛', 'Ways to help', 'Made by teachers, for teachers. Free for everyone.', then(showWaysToHelp)));
+  dlg.classList.add('menu-window');
+}
 async function renameScreen(s) {
   const n = await ask('Rename screen', s.name);
   if (!n) return;
@@ -907,7 +965,8 @@ async function deleteScreen(s, { quiet = false } = {}) {
   renderDrawer();
 }
 
-function newScreenDialog() {
+/** Choose a starting point. It goes in `group` (a folder's id, or '' for none); left out, the folder of the screen you're on. */
+function newScreenDialog(group = screen?.group || '', from = null) {
   const dlg = modal('New screen',
     h('div', { class: 'template-grid' },
       ...TEMPLATES.map((t) =>
@@ -916,8 +975,9 @@ function newScreenDialog() {
           style: { backgroundImage: GRADIENTS[t.background.value] || '' },
           onclick: async () => {
             dlg.close();
+            from?.close();
             const s = newScreenFrom(t, t.name === 'Blank screen' ? 'New screen' : t.name);
-            if (screen?.group) s.group = screen.group;   // next to the screen you were on
+            if (group) s.group = group;
             await db.putScreen(s);
             await openScreen(s);
             closeDrawer();
@@ -1314,7 +1374,7 @@ function shareDialog() {
       lines.push(h('p', {}, h('b', {}, '⚠️ Your files won’t be in this link. '), `Pictures, video clips and sounds you added from this computer stay on this computer, so people opening the link will see empty widgets: ${which.join(', ')}.`));
     }
     if (other.length) lines.push(h('p', {}, h('b', {}, files.length ? 'Also missing: ' : '⚠️ Not in this link: '), `${other.join(', ')}.`));
-    if (lines.length) lines.push(h('p', {}, 'To share everything, save it to a file and send that instead (they open it with ☰ → “Add screens from a file”, or drag it onto their screen).'));
+    if (lines.length) lines.push(h('p', {}, 'To share everything, save it to a file and send that instead (they open it with ☰ → Save & share → “Add screens from a file”, or drag it onto their screen).'));
     warn.replaceChildren(...lines);
     warn.hidden = !lines.length;
     fileBtn.className = lines.length ? 'btn primary' : 'btn';
@@ -1380,7 +1440,6 @@ function screenSignature(sc) {
   return clean({ n: sc.name, b: sc.background, w: (sc.widgets || []).map((w) => ({ t: w.type, s: w.state, x: w.x, y: w.y, w: w.w, h: w.h })) });
 }
 const widgetIcons = (sc) => [...new Set((sc.widgets || []).map((w) => WIDGETS[w.type]?.icon).filter(Boolean))].slice(0, 7).join(' ');
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 function freeName(want, taken) {   // taken: lower-case names
@@ -1401,15 +1460,15 @@ function clashPanel(sc, twin, groups, fileGroups, taken) {
   const nameIn = h('input', { type: 'text', value: freeName(base, taken), maxlength: 80, 'aria-label': `Name for the new copy of ${base}` });
   const fromFile = sc.group && (fileGroups || []).find((g) => g.id === sc.group);
   const fileTwin = fromFile && groups.find((g) => sameName(g.name, fromFile.name));
-  const groupSel = h('select', { 'aria-label': 'Group for the new copy' },
-    h('option', { value: '' }, 'Not in a group'),
+  const groupSel = h('select', { 'aria-label': 'Folder for the new copy' },
+    h('option', { value: '' }, 'Not in a folder'),
     ...groups.map((g) => h('option', { value: g.id }, g.name)),
-    fromFile && !fileTwin ? h('option', { value: 'file' }, `${fromFile.name} (new group, from the file)`) : null);
+    fromFile && !fileTwin ? h('option', { value: 'file' }, `${fromFile.name} (new folder, from the file)`) : null);
   groupSel.value = fileTwin ? fileTwin.id : fromFile ? 'file' : '';
   const nameNote = h('small', { class: 'clash-note' });
   const keepBits = h('div', { class: 'clash-keep' },
     h('label', {}, h('span', {}, 'Name'), nameIn),
-    h('label', {}, h('span', {}, 'Group'), groupSel),
+    h('label', {}, h('span', {}, 'Folder'), groupSel),
     nameNote);
   const twinGroup = twin.group && groups.find((g) => g.id === twin.group);
   const replaceBits = h('p', { class: 'clash-replace hint', hidden: true },
@@ -1793,7 +1852,7 @@ async function exportDialog(preselect = null) {
   };
   allBox.addEventListener('change', () => { items.forEach((it) => (it.box.checked = allBox.checked)); sync(); });
   const dlg = modal('Save to a file',
-    h('p', {}, 'Saves a .classroom file to your Downloads with everything inside — pictures, clips, sounds, recordings and the class lists these screens use. Open it on any computer with ☰ → “Add screens from a file”, or drag it onto the screen.'),
+    h('p', {}, 'Saves a .classroom file to your Downloads with everything inside — pictures, clips, sounds, recordings and the class lists these screens use. Open it on any computer with ☰ → Save & share → “Add screens from a file”, or drag it onto the screen.'),
     items.length > 1 ? h('label', { class: 'check imp-all' }, allBox, h('span', {}, 'All screens')) : null,
     h('div', { class: 'imp-list' }, ...items.map((it) => {
       it.box.addEventListener('change', sync);
@@ -1971,7 +2030,7 @@ async function init() {
       if (previewing?.inTab) return;
       toast(`➕ “${name}” was copied to your screens from another tab.`);
       forgetGroups();
-      if (drawer.classList.contains('open')) renderDrawer();
+      renderDrawer();
       dispatchEvent(new Event('mcs-screens-added'));
     },
   });
@@ -2023,10 +2082,10 @@ async function init() {
 
 /** The rest of start-up, for every tab (a preview tab skips the notes and questions). */
 async function finishStartup({ notes = false } = {}) {
-  if (!notes) { await initBackup(() => { if (drawer.classList.contains('open')) renderDrawer(); }); return startSweeping(); }
+  if (!notes) { await initBackup(() => { renderDrawer(); }); return startSweeping(); }
   // Records from the removed Data feature: offer to download and delete them (once nothing else is open).
   setTimeout(() => !document.querySelector('dialog[open]') && checkOldRecords(), 2500);
-  await initBackup(() => { if (drawer.classList.contains('open')) renderDrawer(); });
+  await initBackup(() => { renderDrawer(); });
   setTimeout(() => maybeAskOnce(), 20000);   // asks once, quietly, on a second day of use
   startSweeping();
 }

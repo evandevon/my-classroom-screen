@@ -1,5 +1,6 @@
-// Screen groups: a one-level way to tidy lots of screens in the menu (e.g. "4K", "Science", "Routines").
-// A group is { id, name, colour, collapsed }; a screen belongs to one group or none (screen.group).
+// Screen groups: a one-level way to tidy lots of screens (e.g. "4K", "Science", "Routines").
+// Teachers see them as "folders" in My screens; the code and saved files still say "group".
+// A group is { id, name, colour, collapsed } (collapsed isn't used any more); a screen belongs to one group or none (screen.group).
 // A screen whose group isn't on this computer simply shows as ungrouped.
 
 import { db } from './storage.js';

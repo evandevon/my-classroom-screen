@@ -21,6 +21,15 @@ export const SUPPORT = {
 // teachers about (n must go up by one each time); people who've seen the newest one aren't shown it again.
 export const WHATS_NEW = [
   {
+    n: 4,
+    title: 'New: a simpler menu',
+    items: [
+      '☰ **The menu** is now short enough to see all at once. Each job, like **Save & share**, opens its own window.',
+      '🗂️ **My screens** shows a small picture of every screen. Tap **⋯** on one to rename, copy, move or delete it.',
+      '📁 Groups are now called **folders**, and look like them. All your groups are still there.',
+    ],
+  },
+  {
     n: 3,
     title: 'New: Buttons',
     items: [
