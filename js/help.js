@@ -30,6 +30,7 @@ export function showSoundHelp() {
     h('div', { class: 'modal-head' }, h('h2', {}, '🔔 Keep alarms and timers working'), h('button', { class: 'w-btn', 'aria-label': 'Close', onclick: () => dlg.close() }, '✕')),
     h('div', { class: 'modal-body' },
       h('p', {}, 'Timers and alarms keep time and ring even when another tab is in front. They just need the page to stay open and awake.'),
+      h('p', {}, 'On a phone or iPad, timer and alarm sounds may not ring while the screen is locked, so keep the screen on. Sounds in the 🎵 Audio widget do keep playing.'),
 
       step('1. Turn sound on', h('p', {}, 'Browsers only allow sound after you tap the page once. Do this each time you open the screen.'), h('div', { class: 'row' }, soundBtn, soundState)),
 
