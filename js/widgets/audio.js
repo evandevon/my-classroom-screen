@@ -12,6 +12,12 @@ function micFormat() {
   return m ? { mime: m, ext: m.startsWith('audio/mp4') ? 'm4a' : m.includes('ogg') ? 'ogg' : 'webm' } : { mime: '', ext: 'webm' };
 }
 
+// Phones and iPads switch off the browser's sound engine (Web Audio) when the screen locks, so the
+// gap-free library player would go quiet. There the ordinary media player is used instead: it keeps
+// playing with the screen locked (with a tiny gap where a loop repeats), and shows lock-screen controls.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const LOCK_SAFE = IOS || /Android.*Mobile/.test(navigator.userAgent);
+
 const isEmbedOnly = (url) => /(?:drive\.google\.com|youtube\.com|youtu\.be|spotify\.com|soundcloud\.com)/.test(url);
 
 export default {
@@ -50,7 +56,7 @@ export default {
       ),
       h('div', { class: 'audio-bar' }, seek, timeEl),
       h('div', { class: 'audio-extra' },
-        h('label', { class: 'audio-vol' }, '🔈', vol),
+        h('label', { class: 'audio-vol', hidden: IOS }, '🔈', vol),   // iPhones and iPads only take the side buttons
         libBtn,
         h('button', { class: 'btn small', title: 'Record your own', 'aria-label': 'Record your own', onclick: () => startRec() }, '🎙'),
         dlBtn,
@@ -185,11 +191,22 @@ export default {
       timeEl.textContent = `${fmtTime(media.currentTime)} / ${media.duration ? fmtTime(media.duration) : '–'}`;
     }
     playBtn.addEventListener('click', () => (audio.paused ? Promise.resolve(audio.play()).catch(() => {}) : audio.pause()));
-    media.addEventListener('play', syncButtons);
+    media.addEventListener('play', () => { syncButtons(); lockScreenControls(); });
     media.addEventListener('pause', syncButtons);
     media.addEventListener('timeupdate', tickTime);
     seek.addEventListener('input', () => media.duration && (media.currentTime = (seek.value / 1000) * media.duration));
     vol.addEventListener('input', () => { s.volume = Number(vol.value); media.volume = s.volume; gapless.setVolume(s.volume); ctx.save(); });
+
+    // What a locked phone shows: the sound's name, with play and pause.
+    function lockScreenControls() {
+      const ms = navigator.mediaSession;
+      if (!ms || typeof MediaMetadata === 'undefined') return;
+      try {
+        ms.metadata = new MediaMetadata({ title: s.label || 'Sound', artist: 'My Classroom Screen' });
+        ms.setActionHandler('play', () => media.play().catch(() => {}));
+        ms.setActionHandler('pause', () => media.pause());
+      } catch { /* not supported */ }
+    }
 
     async function upload() {
       const file = await pickFile('audio/*');
@@ -208,7 +225,7 @@ export default {
         const it = (await loadLib('sounds')).find((i) => i.file === s.lib);
         if (it) { const u = libFileURL('sounds', it.file, it.v); if (u !== s.url) { s.url = u; ctx.save(); } }
       }
-      const useGapless = !!(s.lib && s.url && !s.audioAssetId);
+      const useGapless = !!(s.lib && s.url && !s.audioAssetId) && !LOCK_SAFE;
       const next = useGapless ? gapless : media;
       if (next !== audio) { audio.pause(); audio = next; }
       media.loop = s.loop; gapless.setLoop(s.loop);
