@@ -21,6 +21,14 @@ export const SUPPORT = {
 // teachers about (n must go up by one each time); people who've seen the newest one aren't shown it again.
 export const WHATS_NEW = [
   {
+    n: 5,
+    title: 'New: Eyes on me, and one-way progress bars',
+    items: [
+      '👀 A **Buttons** widget button can now **get attention**: it dims the whole screen, pauses sounds and videos, and plays a sound. Tap anywhere to carry on.',
+      '📈 A **Progress bar** can now show only **+** (it can only go up) or only **−** (it starts full and goes down, like golden time being spent).',
+    ],
+  },
+  {
     n: 4,
     title: 'New: a simpler menu',
     items: [

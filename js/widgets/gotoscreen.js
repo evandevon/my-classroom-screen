@@ -1,9 +1,12 @@
 import { h } from '../util.js';
 import { panel, field, textInput, select } from './_common.js';
 import { GROUP_COLOURS } from '../groups.js';
+import { showAttention } from '../attention.js';
+import { soundSelect } from '../sound.js';
 
 // Buttons: one or more big buttons in a single widget. Each one either opens another of your
-// screens (e.g. "▶ Group work" on the Morning screen) or opens a website in a new tab.
+// screens (e.g. "▶ Group work" on the Morning screen), opens a website in a new tab, or dims the
+// whole screen to get the class's attention ("Eyes on me", see attention.js).
 //
 // The type is still called 'gotoscreen' so screens, share links, files and ⭐ My widgets made
 // before buttons could do more than one thing keep working. Old one-button widgets are turned
@@ -16,7 +19,7 @@ const MAX_BUTTONS = 12;
 const DEFAULT_COLOUR = '#3b6fd8';
 
 const newButton = (colour = DEFAULT_COLOUR) =>
-  ({ action: 'screen', target: '', targetName: '', url: '', label: '', icon: '', colour });
+  ({ action: 'screen', target: '', targetName: '', url: '', label: '', icon: '', colour, message: '', sound: 'xylophone' });
 
 /** Moves an old one-button widget's settings into the list of buttons. */
 function upgrade(s) {
@@ -55,9 +58,9 @@ function inkFor(hex) {
   return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? '#1d1d1f' : '#fff';
 }
 
-const isSet = (b) => (b.action === 'link' ? !!cleanURL(b.url) : !!(b.target || b.targetName));
-const wordsFor = (b) => b.label || (b.action === 'link' ? siteName(cleanURL(b.url)) : b.targetName);
-const iconFor = (b) => b.icon || (b.action === 'link' ? '🔗' : '➡️');
+const isSet = (b) => (b.action === 'attention' || (b.action === 'link' ? !!cleanURL(b.url) : !!(b.target || b.targetName)));
+const wordsFor = (b) => b.label || (b.action === 'attention' ? 'Eyes on me' : b.action === 'link' ? siteName(cleanURL(b.url)) : b.targetName);
+const iconFor = (b) => b.icon || (b.action === 'attention' ? '👀' : b.action === 'link' ? '🔗' : '➡️');
 
 /** How many columns lay n buttons out biggest in a w × h box. */
 function bestColumns(n, w, hgt) {
@@ -89,7 +92,8 @@ export default {
 
     function press(b) {
       if (!isSet(b)) { ctx.openSettings(); return; }
-      if (b.action === 'link') window.open(cleanURL(b.url), '_blank', 'noopener');
+      if (b.action === 'attention') showAttention({ message: b.message || 'Eyes on me', icon: iconFor(b), sound: b.sound || 'xylophone' });
+      else if (b.action === 'link') window.open(cleanURL(b.url), '_blank', 'noopener');
       else ctx.goToScreen(b.target, b.targetName);
     }
 
@@ -110,6 +114,7 @@ export default {
         h('span', { class: 'goto-icon', 'aria-hidden': 'true' }, set ? iconFor(b) : '⚙'),
         h('span', { class: 'goto-label' }, set ? wordsFor(b) : (b.action === 'link' ? 'Add a website' : 'Choose a screen')));
         btn.title = !set ? 'Set up this button'
+          : b.action === 'attention' ? 'Dim the screen and pause sounds to get everyone’s attention'
           : b.action === 'link' ? `Open ${siteName(cleanURL(b.url))} in a new tab`
             : `Open the screen “${b.targetName}”`;
         return btn;
@@ -130,7 +135,13 @@ export default {
 
       const cards = s.buttons.map((b, i) => {
         let target;
-        if (b.action === 'link') {
+        if (b.action === 'attention') {
+          target = [
+            field('Message on the dimmed screen', textInput(b.message || '', (v) => { b.message = v; changed(); }, { placeholder: 'Eyes on me' })),
+            field('Sound', soundSelect(b.sound || 'xylophone', (v) => { b.sound = v; changed(); })),
+            h('p', { class: 'hint' }, 'Dims the whole screen and pauses sounds, video clips, YouTube and moving backgrounds. Tap anywhere to carry on, and they start again. Timers keep counting.'),
+          ];
+        } else if (b.action === 'link') {
           const note = h('p', { class: 'hint goto-site' });
           const showSite = () => {
             const u = cleanURL(b.url);
@@ -180,11 +191,11 @@ export default {
 
         return h('div', { class: 'goto-card', style: { borderLeftColor: b.colour || DEFAULT_COLOUR } },
           h('div', { class: 'goto-card-head' }, h('b', {}, `Button ${i + 1}`), tools),
-          field('When pressed', select([['screen', 'Go to a screen'], ['link', 'Open a website in a new tab']], b.action,
+          field('When pressed', select([['screen', 'Go to a screen'], ['link', 'Open a website in a new tab'], ['attention', 'Get attention: dim the screen and pause sounds']], b.action,
             (v) => { b.action = v; redraw(); })),
           ...target,
-          field(b.action === 'link' ? 'Button words (leave empty to use the website’s name)' : 'Button words (leave empty to use the screen’s name)',
-            textInput(b.label, (v) => { b.label = v; changed(); }, { placeholder: b.action === 'link' ? 'e.g. Brain break' : (b.targetName || 'e.g. Group work time') })),
+          field(b.action === 'attention' ? 'Button words' : b.action === 'link' ? 'Button words (leave empty to use the website’s name)' : 'Button words (leave empty to use the screen’s name)',
+            textInput(b.label, (v) => { b.label = v; changed(); }, { placeholder: b.action === 'attention' ? 'Eyes on me' : b.action === 'link' ? 'e.g. Brain break' : (b.targetName || 'e.g. Group work time') })),
           field('Emoji', textInput(b.icon, (v) => { b.icon = v.trim(); changed(); }, { placeholder: iconFor({ action: b.action }), maxlength: 8, style: { width: '6em' } })),
           field('Colour', colours),
         );

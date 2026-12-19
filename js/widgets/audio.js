@@ -3,6 +3,7 @@ import { db, assetURL } from '../storage.js';
 import { panel, textInput, checkbox, field, fmtTime } from './_common.js';
 import { toEmbedURL } from './embed.js';
 import { loadLib, libFileURL, GaplessPlayer } from '../library.js';
+import { onHush } from '../attention.js';
 
 const MAX_REC_S = 10 * 60;
 /** Best sound format this browser can record (M4A plays everywhere, incl. iPads). */
@@ -239,8 +240,15 @@ export default {
     }
     render();
 
+    // "Eyes on me" pauses the sound, and starts it again afterwards.
+    let hushed = null;
+    const offHush = onHush((on) => {
+      if (on) { if (!audio.paused) { hushed = audio; audio.pause(); } }
+      else if (hushed) { if (hushed === audio) Promise.resolve(audio.play()).catch(() => {}); hushed = null; }
+    });
+
     return {
-      destroy: () => { stopRec(false); media.pause(); media.src = ''; gapless.destroy(); },
+      destroy: () => { offHush(); stopRec(false); media.pause(); media.src = ''; gapless.destroy(); },
       openSettings() {
         panel(ctx, 'Audio settings',
           h('h4', {}, '🎧 Sound library'),

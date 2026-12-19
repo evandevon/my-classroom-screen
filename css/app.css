@@ -1962,6 +1962,7 @@ body.capturing .widget { outline: none !important; }
 .gb-btn { flex: none; min-width: max(48px, 14cqh); height: max(48px, 24cqh); padding: 0 2cqw; border-radius: 999px; border: none; cursor: pointer;
   font: inherit; font-weight: 900; font-size: calc(max(22px, 13cqh) * var(--fs, 1)); line-height: 1; color: #fff; background: var(--gb); box-shadow: 0 3px 0 #0002; touch-action: manipulation; }
 .gb-minus { background: #eceef3; color: #3b4150; }
+.gb-btn[hidden] { display: none; }
 .gb-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0002; }
 .gb-btn:disabled { opacity: .35; cursor: default; }
 .gb-btn:focus-visible { outline: 3px solid var(--gb); outline-offset: 3px; }
@@ -1977,3 +1978,17 @@ body.capturing .widget { outline: none !important; }
 @keyframes gb-shine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
 .goalbar.gb-cheer .gb-bar { animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
 @media (prefers-reduced-motion: reduce) { .goalbar.gb-full .gb-fill, .goalbar.gb-cheer .gb-bar { animation: none; } .gb-fill { transition: none; } }
+
+/* 👀 "Eyes on me" (a Buttons widget): dims everything, above every other window */
+.attention { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 24px; border: 0; box-sizing: border-box;
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; background: transparent; color: #fff; text-align: center; cursor: pointer; }
+.attention[open] { display: flex; animation: att-in .35s ease both; }
+.attention::backdrop { background: rgb(10 14 26 / .86); backdrop-filter: blur(6px); animation: att-in .35s ease both; }
+.att-icon { font-size: min(22vh, 30vw); line-height: 1; animation: att-pulse 2.4s ease-in-out infinite; }
+.att-msg { max-width: 18ch; font-size: min(12vh, 11vw); font-weight: 900; line-height: 1.05; overflow-wrap: anywhere; text-wrap: balance; }
+.att-go { margin-top: 2vh; min-height: 56px; padding: 0 32px; border: 2px solid #fff8; border-radius: 999px; background: #ffffff1f; color: #fff; font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; }
+.att-go:hover, .att-go:focus-visible { background: #fff3; }
+.att-hint { font-size: 18px; color: #ffffffc0; }
+@keyframes att-in { from { opacity: 0; } }
+@keyframes att-pulse { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .att-icon, .attention[open], .attention::backdrop { animation: none; } }

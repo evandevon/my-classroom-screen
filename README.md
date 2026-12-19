@@ -34,7 +34,7 @@ The widget bar at the bottom has four groups. Tap one to see its widgets.
 - **👥 Group maker** — by number of groups or group size, keeping apart students who shouldn't work together.
 - **🔢 Tally** — count interruptions, great answers… for the class or each student.
 - **✅ Progress** — an optional heading, then a row of tick boxes for each student in the class, so children can mark how far through a task they are. + and − set the number of boxes; rows spread into columns to fit; ticks are kept for each class.
-- **📈 Progress bar** — a bar towards a class goal (e.g. 20 marbles for a party), with **−** at one end and **+** at the other, plus *how many added* and *how many to go*. Choose the goal, how much each tap adds (1, 2, 5 or 10), the colour, and what the bar says when it's full (*🎉 Reward time!*). There's a pop on each tap and a fanfare when it fills; ↺ in ⚙ starts again from 0.
+- **📈 Progress bar** — a bar towards a class goal (e.g. 20 marbles for a party), with **−** at one end and **+** at the other, plus *how many added* and *how many to go*. In ⚙ you can show only **+** (a reward that can't be taken away) or only **−** (it starts full and goes down, e.g. golden time minutes being spent). Choose the goal, how much each tap adds (1, 2, 5 or 10), the colour, and what the bar says when it's full (*🎉 Reward time!*). There's a pop on each tap and a fanfare when it fills; ↺ in ⚙ starts again from 0.
 - **🏆 Scoreboard** — 2–8 teams, or a row for each student.
 - **🔔 Quiz buzzer** — 2–8 teams; the first touch wins and only its sound plays; shows 2nd and 3rd and how far behind; keyboard keys, so Makey Makey or Arduino buttons work.
 
@@ -56,7 +56,7 @@ The widget bar at the bottom has four groups. Tap one to see its widgets.
 - **📷 Webcam / document camera** — flip, rotate, zoom, freeze, full-resolution photos and ⏺ recorded clips; each opens in its own widget with a ⬇ download button.
 - **🔁 Video loop** — each webcam recording loops in its own widget (Step 1, Step 2…) at normal, half or quarter speed with a download; or loop any video file.
 - **🔳 QR code** (works offline).
-- **🔘 Buttons** — one or more big, coloured buttons. Each one opens another of your screens or opens a website in a new tab. Put them on each screen to step through a lesson. Screen buttons find the screen by name after a file or link.
+- **🔘 Buttons** — one or more big, coloured buttons. Each one opens another of your screens, opens a website in a new tab, or **gets attention**: it dims the whole screen with a message (*Eyes on me* unless you change it), pauses sounds, video clips, YouTube and moving backgrounds, and plays a sound you choose. Tap anywhere or press Esc to carry on, and whatever was playing starts again. Timers keep counting. Put them on each screen to step through a lesson. Screen buttons find the screen by name after a file or link.
 
 ### 🎲 Maths & chance
 
