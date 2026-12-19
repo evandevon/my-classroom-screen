@@ -1,6 +1,7 @@
 import { h, uid, downloadBlob, pickFile, toast } from '../util.js';
 import { db, assetURL } from '../storage.js';
 import { panel, checkbox, field, select, textInput } from './_common.js';
+import { onHush } from '../attention.js';
 
 // Video loop: plays one short clip over and over (e.g. one step of an origami fold).
 // Clips come from the webcam's record button or a video file; they stay in this browser.
@@ -71,7 +72,7 @@ export default {
       video.playbackRate = s.speed;
       video.muted = s.muted;
       video.style.objectFit = s.fit;
-      if (s.paused) video.pause(); else video.play().catch(() => {});
+      if (s.paused || hushed) video.pause(); else video.play().catch(() => {});
       playBtn.textContent = s.paused ? '▶' : '❚❚';
       playBtn.title = s.paused ? 'Play' : 'Pause';
       speedBtn.textContent = s.speed === 1 ? '1×' : s.speed === 0.5 ? '½×' : '¼×';
@@ -89,9 +90,11 @@ export default {
       sync();
     }
     load();
+    let hushed = false;   // "Eyes on me" is showing
+    const offHush = onHush((on) => { hushed = on; sync(); });
 
     return {
-      destroy: () => { cancelAnimationFrame(raf); video.pause(); video.removeAttribute('src'); },
+      destroy: () => { offHush(); cancelAnimationFrame(raf); video.pause(); video.removeAttribute('src'); },
       openSettings() {
         panel(ctx, 'Video loop',
           field('Label on the clip', textInput(s.label, (v) => { s.label = v; ctx.save(); sync(); }, { placeholder: 'e.g. Step 3: fold in half' })),

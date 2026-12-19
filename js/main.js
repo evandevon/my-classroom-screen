@@ -1,6 +1,7 @@
 // App shell: screens, menu, dock, backgrounds, sharing.
 
 import { Board } from './board.js';
+import { onHush } from './attention.js';
 import { themePicker, textSizeSlider } from './themes.js';
 import { db, assetURL, sweepAssets, assetIdsOfScreen } from './storage.js';
 import { WIDGETS, CATEGORIES } from './widgets/index.js';
@@ -360,6 +361,8 @@ function resumeScreen() {
   persist.flush();
   updatePauseBadge();
 }
+// "Eyes on me" (a Buttons widget) stills a moving background while the screen is dimmed.
+onHush((on) => moving?.setPaused(on || !!screen?.paused));
 function updatePauseBadge() {
   document.body.classList.toggle('screen-paused', !!screen.paused);
   moving?.setPaused(!!screen.paused);
