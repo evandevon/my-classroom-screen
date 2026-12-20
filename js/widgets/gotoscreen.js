@@ -139,7 +139,7 @@ export default {
           target = [
             field('Message on the dimmed screen', textInput(b.message || '', (v) => { b.message = v; changed(); }, { placeholder: 'Eyes on me' })),
             field('Sound', soundSelect(b.sound || 'xylophone', (v) => { b.sound = v; changed(); })),
-            h('p', { class: 'hint' }, 'Dims the whole screen and pauses sounds, video clips, YouTube and moving backgrounds. Tap anywhere to carry on, and they start again. Timers keep counting.'),
+            h('p', { class: 'hint' }, 'Dims the whole screen and pauses everything playing: sounds, videos, YouTube, Vimeo, Spotify, SoundCloud and moving backgrounds. Tap anywhere to carry on, and they start again. Timers keep counting.'),
           ];
         } else if (b.action === 'link') {
           const note = h('p', { class: 'hint goto-site' });

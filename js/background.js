@@ -335,7 +335,7 @@ export function renderMoving(host, bg, { assetURL, onProblem = () => {} }) {
       const id = bg.id;
       const origin = 'https://www.youtube-nocookie.com';
       const f = h('iframe', {
-        class: 'bg-yt', title: 'Background video', allow: 'autoplay; encrypted-media', referrerpolicy: 'strict-origin-when-cross-origin',
+        class: 'bg-yt', title: 'Background video', 'data-own-hush': '', allow: 'autoplay; encrypted-media', referrerpolicy: 'strict-origin-when-cross-origin',
         src: `${origin}/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&disablekb=1&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`,
       });
       const send = (func, args = []) => f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), origin);

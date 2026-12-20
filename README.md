@@ -56,7 +56,7 @@ The widget bar at the bottom has four groups. Tap one to see its widgets.
 - **📷 Webcam / document camera** — flip, rotate, zoom, freeze, full-resolution photos and ⏺ recorded clips; each opens in its own widget with a ⬇ download button.
 - **🔁 Video loop** — each webcam recording loops in its own widget (Step 1, Step 2…) at normal, half or quarter speed with a download; or loop any video file.
 - **🔳 QR code** (works offline).
-- **🔘 Buttons** — one or more big, coloured buttons. Each one opens another of your screens, opens a website in a new tab, or **gets attention**: it dims the whole screen with a message (*Eyes on me* unless you change it), pauses sounds, video clips, YouTube and moving backgrounds, and plays a sound you choose. Tap anywhere or press Esc to carry on, and whatever was playing starts again. Timers keep counting. Put them on each screen to step through a lesson. Screen buttons find the screen by name after a file or link.
+- **🔘 Buttons** — one or more big, coloured buttons. Each one opens another of your screens, opens a website in a new tab, or **gets attention**: it dims the whole screen with a message (*Eyes on me* unless you change it), pauses everything that is playing (sounds, video clips, voice notes, YouTube, Vimeo, Spotify, SoundCloud and moving backgrounds), and plays a sound you choose. Other embedded websites can't be paused from outside. Tap anywhere or press Esc to carry on, and whatever was playing starts again. Timers keep counting. Put them on each screen to step through a lesson. Screen buttons find the screen by name after a file or link.
 
 ### 🎲 Maths & chance
 

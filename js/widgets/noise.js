@@ -1,6 +1,7 @@
 import { h } from '../util.js';
 import { play, soundSelect, unlockAudio, SOUND_LENGTH } from '../sound.js';
 import { panel, select, field, checkbox } from './_common.js';
+import { onHush } from '../attention.js';
 
 const FACES = ['😌', '🙂', '😐', '😬', '😱'];
 
@@ -38,6 +39,8 @@ export default {
     let overSince = 0;
     let lastAlarm = 0;
     let mutedUntil = 0;
+    // "Eyes on me": its own sound shouldn't count as the class being too loud.
+    const offHush = onHush((on) => { mutedUntil = on ? Infinity : performance.now() + 1500; });
     const balls = Array.from({ length: 24 }, (_, i) => ({
       x: Math.random(), y: Math.random(), vx: 0, vy: 0, r: 0.035 + Math.random() * 0.03, hue: (i * 47) % 360,
     }));
@@ -194,7 +197,7 @@ export default {
     requestAnimationFrame(() => draw(false));
 
     return {
-      destroy: stop,
+      destroy() { offHush(); stop(); },
       resize: () => !analyser && draw(false),
       openSettings() {
         panel(ctx, 'Noise meter settings',

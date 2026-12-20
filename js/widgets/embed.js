@@ -1,6 +1,5 @@
 import { h } from '../util.js';
 import { panel, textInput, field, checkbox } from './_common.js';
-import { onHush } from '../attention.js';
 
 /** Accept links typed without https:// (e.g. "youtube.com/watch?v=…" or "www.abc.net.au"). */
 export function normaliseURL(raw) {
@@ -89,7 +88,7 @@ export function toEmbedURL(raw, { privacy = false, clipStart = null, clipEnd = n
       if (list) params.set('list', list);
       return `${yt}${id}?${params}`;
     }
-    if (list) return `${yt}videoseries?list=${list}`;
+    if (list) { params.set('list', list); return `${yt}videoseries?${params}`; }
   }
 
   // Google Drive files (video, audio, PDF, images) and folders
@@ -204,8 +203,6 @@ export default {
       if (!frame || e.source !== frame.contentWindow || !/youtube/.test(e.origin)) return;
       let d;
       try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
-      const state = d?.event === 'onStateChange' ? d.info : d?.event === 'infoDelivery' ? d.info?.playerState : undefined;
-      if (typeof state === 'number') ytPlaying = state === 1 || state === 3;
       if (d?.event === 'onError') {
         const [title, text] = YT_ERRORS[d.info] || ['This video can’t play here.', ' Try opening it on YouTube.'];
         say('error', title, text, [h('button', { class: 'btn small primary', onclick: newTab }, '▶ Open on YouTube')]);
@@ -213,13 +210,6 @@ export default {
     };
     window.addEventListener('message', onMessage);
 
-    // "Eyes on me" pauses a playing YouTube video, and plays it again afterwards.
-    let ytPlaying = false, ytHushed = false;
-    const ytCommand = (func) => { try { frameHost.firstChild?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*'); } catch { /* ignore */ } };
-    const offHush = onHush((on) => {
-      if (on) { if (ytPlaying) { ytHushed = true; ytCommand('pauseVideo'); } }
-      else if (ytHushed) { ytHushed = false; ytCommand('playVideo'); }
-    });
 
     const pageURL = () => normaliseURL(s.url)?.href;
     function newTab() {
@@ -303,7 +293,7 @@ export default {
         );
       },
       closeSettings: render,
-      destroy() { offHush(); clearTimeout(slowTimer); window.removeEventListener('message', onMessage); },
+      destroy() { clearTimeout(slowTimer); window.removeEventListener('message', onMessage); },
     };
   },
 };
