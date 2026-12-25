@@ -1,7 +1,7 @@
 import { h, parseLines, shuffle, toast } from '../util.js';
 import { play } from '../sound.js';
 import { panel, select, numberInput, textarea, field, PALETTE } from './_common.js';
-import { namesFor, sourceSelect, sourceName, onClassChange, apartFor } from '../classes.js';
+import { namesFor, sourceSelect, sourceName, onClassChange, apartFor, showClassManager } from '../classes.js';
 
 export default {
   type: 'groupmaker',
@@ -18,10 +18,15 @@ export default {
   mount(ctx) {
     const s = ctx.state;
     const allNames = () => namesFor(s.source) || parseLines(s.names);
+    // The class's names and "keep apart" pairs (☰ → Classes); for a typed list, this widget's settings.
+    const editNames = () => (s.source === 'own' ? ctx.openSettings() : showClassManager(s.source === 'current' ? undefined : s.source));
+    const editBtn = () => h('button', { class: 'btn', title: 'Change the names, or who to keep apart', onclick: editNames }, '✏️ Names & keep apart');
     const grid = h('div', { class: 'groups' });
     const empty = h('div', { class: 'empty' },
       h('p', {}, 'Choose a class (👥 at the top) or add names, then make random groups'),
-      h('button', { class: 'btn primary', onclick: () => ctx.openSettings() }, 'Add names'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn primary', onclick: () => ctx.openSettings() }, 'Add names'),
+        h('button', { class: 'btn', onclick: () => showClassManager() }, '👥 Class lists')),
     );
     const byLabel = h('span', {});
     const nIn = h('input', { type: 'number', min: 1, max: 30, value: s.n, 'aria-label': 'Number', class: 'small-num' });
@@ -29,6 +34,7 @@ export default {
     const foot = h('div', { class: 'group-foot' },
       h('button', { class: 'btn primary big', onclick: make }, '🔀 Make groups'),
       nIn, byLabel,
+      editBtn(),
     );
     ctx.view.append(h('div', { class: 'groupmaker' }, empty, grid, foot));
 
@@ -96,14 +102,14 @@ export default {
           field('Names from', sourceSelect(s.source, (v) => { s.source = v; ctx.save(); ctx.openSettings(); })),
           s.source === 'own' || !namesFor(s.source)
             ? field('Names (one per line)', textarea(s.names, (v) => { s.names = v; ctx.save(); }, { rows: 8, placeholder: 'Ava\nBen\nCharlie' }))
-            : h('p', { class: 'hint' }, `Using ${allNames().length} names from ${sourceName(s.source)}. Edit them in ☰ → Classes.`),
+            : h('div', { class: 'row' }, h('p', { class: 'hint' }, `Using ${allNames().length} names from ${sourceName(s.source)}.`), h('button', { class: 'btn small', onclick: editNames }, '✏️ Edit names & keep apart')),
           h('div', { class: 'row' },
             field('Make', select([['count', 'this many groups'], ['size', 'groups of this size']], s.by, (v) => { s.by = v; ctx.save(); })),
             field('Number', numberInput(s.n, (v) => { if (v >= 1) { s.n = v; ctx.save(); } }, { min: 1, max: 30 })),
           ),
           apartFor(s.source).length
-            ? h('p', { class: 'hint' }, `🚫 Keeping ${apartFor(s.source).length} pair${apartFor(s.source).length === 1 ? '' : 's'} apart (set in ☰ → Classes).`)
-            : s.source !== 'own' ? h('p', { class: 'hint' }, '🚫 To keep certain students out of the same group, set “Keep apart” pairs in ☰ → Classes.') : null,
+            ? h('p', { class: 'hint' }, `🚫 Keeping ${apartFor(s.source).length} pair${apartFor(s.source).length === 1 ? '' : 's'} apart (change them with ✏️ Edit names & keep apart).`)
+            : s.source !== 'own' ? h('p', { class: 'hint' }, '🚫 To keep certain students out of the same group, use ✏️ Edit names & keep apart.') : null,
           h('p', { class: 'hint' }, 'Names stay on this device. They are left out of share links unless you choose to include them.'),
         );
       },
