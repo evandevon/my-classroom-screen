@@ -454,7 +454,10 @@ export default {
     pSpeed.addEventListener('click', () => { if (!pb) return; pb.speed = pb.speed === 1 ? 2 : pb.speed === 2 ? 4 : pb.speed === 4 ? 0.5 : 1; if (pb.audio) pb.audio.playbackRate = pb.speed; drawPlayer(); });
     pScrub.addEventListener('input', () => pb && seek((pScrub.value / 1000) * pb.dur));
 
-    const surface = h('div', { class: 'wb-surface' }, paperCanvas, picsCanvas, canvas, overlay, picDel, sizeCur, badge);
+    // Zoom (mouse wheel) and pan (middle-button drag) move this layer; everything that's drawn is in it.
+    const stage = h('div', { class: 'wb-stage' }, paperCanvas, picsCanvas, canvas, overlay, picDel);
+    const zoomChip = h('button', { class: 'wb-zoomchip', hidden: true, title: 'Back to the whole board', onclick: () => setView(1, 0, 0) });
+    const surface = h('div', { class: 'wb-surface' }, stage, sizeCur, badge, zoomChip);
     const root = h('div', { class: 'wb', tabindex: '-1' }, surface, side, bar, player, linePop);
     ctx.view.append(root);
     // Close the line-style menu when tapping elsewhere on THIS whiteboard (other children using
@@ -491,16 +494,68 @@ export default {
     }
 
     function fit() {
-      const r = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      const W = Math.max(1, Math.round(r.width * dpr));
-      const H = Math.max(1, Math.round(r.height * dpr));
+      // Zoomed in, the canvases get more pixels so lines stay sharp (up to 2.5×, to spare memory).
+      const dpr = (window.devicePixelRatio || 1) * Math.min(view.sharp, 2.5);
+      const W = Math.max(1, Math.round(canvas.clientWidth * dpr));
+      const H = Math.max(1, Math.round(canvas.clientHeight * dpr));
       if (canvas.width !== W || canvas.height !== H) {
         canvas.width = W;
         canvas.height = H;
       }
       if (overlay.width !== W || overlay.height !== H) { overlay.width = W; overlay.height = H; }
     }
+    // ---- zoom and pan (just this view; nothing is saved) ----
+    const view = { z: 1, x: 0, y: 0, sharp: 1 };
+    let sharpTimer = 0;
+    function setView(z, x, y) {
+      const w = surface.clientWidth, hh = surface.clientHeight;
+      z = Math.min(8, Math.max(1, z));
+      if (z < 1.02) z = 1;
+      view.z = z;
+      view.x = Math.min(0, Math.max(w - w * z, x));   // keep the board filling the widget
+      view.y = Math.min(0, Math.max(hh - hh * z, y));
+      stage.style.transform = z === 1 ? '' : `translate(${view.x}px, ${view.y}px) scale(${z})`;
+      zoomChip.hidden = z === 1;
+      zoomChip.textContent = `🔍 ${Math.round(z * 100)}%  ✕`;
+      zoomChip.setAttribute('aria-label', `Zoomed to ${Math.round(z * 100)}%. Back to the whole board`);
+      clearTimeout(sharpTimer);   // redraw sharper once the zooming stops
+      sharpTimer = setTimeout(() => { if (view.sharp !== view.z) { view.sharp = view.z; paperKey = ''; picsKey = ''; draw(); } }, 160);
+      draw();
+    }
+    surface.addEventListener('wheel', (e) => {
+      if (pb) return;
+      e.preventDefault();
+      const r = surface.getBoundingClientRect();
+      const px = e.clientX - r.left, py = e.clientY - r.top;
+      const step = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      const z = Math.min(8, Math.max(1, view.z * Math.exp(-step * (e.ctrlKey ? 0.01 : 0.0018))));
+      // keep the spot under the pointer where it is
+      setView(z, px - ((px - view.x) / view.z) * z, py - ((py - view.y) / view.z) * z);
+    }, { passive: false });
+    surface.addEventListener('pointerdown', (e) => {
+      if (e.button !== 1) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (view.z === 1) return;
+      surface.setPointerCapture(e.pointerId);
+      surface.classList.add('panning');
+      let lx = e.clientX, ly = e.clientY;
+      const move = (ev) => { if (ev.pointerId !== e.pointerId) return; setView(view.z, view.x + ev.clientX - lx, view.y + ev.clientY - ly); lx = ev.clientX; ly = ev.clientY; };
+      const up = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        surface.classList.remove('panning');
+        surface.removeEventListener('pointermove', move);
+        surface.removeEventListener('pointerup', up);
+        surface.removeEventListener('pointercancel', up);
+      };
+      surface.addEventListener('pointermove', move);
+      surface.addEventListener('pointerup', up);
+      surface.addEventListener('pointercancel', up);
+    }, true);
+    surface.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });   // no auto-scroll arrows
+    const viewRO = new ResizeObserver(() => setView(view.z, view.x, view.y));
+    viewRO.observe(surface);
+
     let queued = false;
     function draw() {
       if (queued) return;
@@ -932,7 +987,7 @@ export default {
     function showSize(e) {
       if (pb || tool === 'move' || (e.pointerType !== 'mouse' && e.pointerType !== 'pen')) { hideSize(); return; }
       const r = surface.getBoundingClientRect();
-      const m = Math.min(canvas.clientWidth, canvas.clientHeight);
+      const m = Math.min(canvas.clientWidth, canvas.clientHeight) * view.z;
       const erasing = tool === 'eraser' || e.buttons === 32;
       const w = erasing ? size * 3 * m : tool === 'hl' ? (HL_SIZES[SIZES.indexOf(size)] ?? HL_SIZES[1]) * m : size * m;
       const d = Math.max(5, w);
@@ -1304,6 +1359,8 @@ export default {
     return {
       resize: drawNow,
       destroy() {
+        viewRO.disconnect();
+        clearTimeout(sharpTimer);
         if (rec) stopRec();
         if (pb) closePlayer();
       },

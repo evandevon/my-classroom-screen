@@ -31,7 +31,7 @@ The widget bar at the bottom has four groups. Tap one to see its widgets.
 - **🤫 Work symbols** — voice levels and how to work.
 - **➡️ Now / Next** visual schedule.
 - **🎡 Name picker** — spinning wheel or flash card, with no repeats.
-- **👥 Group maker** — by number of groups or group size, keeping apart students who shouldn't work together.
+- **👥 Group maker** — by number of groups or group size, keeping apart students who shouldn't work together. **✏️ Names & keep apart** opens the class list straight away to change names or who to keep apart.
 - **🔢 Tally** — count interruptions, great answers… for the class or each student.
 - **✅ Progress** — an optional heading, then a row of tick boxes for each student in the class, so children can mark how far through a task they are. + and − set the number of boxes; rows spread into columns to fit; ticks are kept for each class.
 - **📈 Progress bar** — a bar towards a class goal (e.g. 20 marbles for a party), with **−** at one end and **+** at the other, plus *how many added* and *how many to go*. In ⚙ you can show only **+** (a reward that can't be taken away) or only **−** (it starts full and goes down, e.g. golden time minutes being spent). Choose the goal, how much each tap adds (1, 2, 5 or 10), the colour, and what the bar says when it's full (*🎉 Reward time!*). There's a pop on each tap and a fanfare when it fills; ↺ in ⚙ starts again from 0.
@@ -48,6 +48,7 @@ The widget bar at the bottom has four groups. Tap one to see its widgets.
   - Eraser and undo (which also undoes Clear), with a size circle under the mouse; grid, lined or chalkboard.
   - **🖼 Pictures to draw over:** paste one (tap the whiteboard, then Ctrl+V), drop one on it, or choose a file. Drag a picture to move it, drag a corner to resize it, and use 🗑 to remove it. Pens draw over pictures, and the eraser leaves them alone.
   - Several fingers can draw at once.
+  - **Zoom:** scroll the mouse wheel to zoom in (up to 800%) where the pointer is, and drag with the middle mouse button to move around. Tap the 🔍 chip in the corner to see the whole board again. The 🗑 button clears the whole board in one go.
   - ⏺ Record a session with optional voice, play it back at ½–4× with a loop, and save it as an MP4 quickly, even in a background tab.
 - **🖼️ Image** — upload, paste or link.
 - **🎴 Random picture** — choose a folder of pictures; no repeats, changes by itself, captions, a blurry "mystery" reveal. Pictures stay in this browser.

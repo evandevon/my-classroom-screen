@@ -705,7 +705,8 @@ body.moving { cursor: grabbing; user-select: none; }
 .group.pop { animation: pop .45s cubic-bezier(.2, 1.6, .4, 1) both; }
 .group-title { font-weight: 900; color: var(--c); filter: brightness(.8); }
 .group ul { margin: 4px 0 0; padding: 0; list-style: none; font-weight: 700; font-size: calc(max(15px, 3.6cqmin) * var(--fs, 1)); }
-.group-foot { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.group-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; }
+.group-foot > .btn:last-child { margin-left: auto; }
 .small-num { width: 80px !important; }
 
 /* ---------- whiteboard ---------- */
@@ -716,6 +717,11 @@ body.moving { cursor: grabbing; user-select: none; }
 .widget.type-whiteboard:has(.wb-surface[data-bg="clear"]) { background: rgb(255 255 255 / .15); backdrop-filter: none; }
 .wb-surface.erasing { cursor: cell; }
 .wb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.wb-surface { overflow: hidden; }
+.wb-stage { position: absolute; inset: 0; transform-origin: 0 0; }
+.wb-surface.panning, .wb-surface.panning .wb-canvas { cursor: grabbing; }
+.wb-zoomchip { position: absolute; z-index: 4; left: 8px; bottom: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: #1d1d1fd0; color: #fff; font-weight: 800; font-size: calc(13px * var(--fs, 1)); cursor: pointer; white-space: pre; }
+.wb-zoomchip[hidden] { display: none; }
 .wb-bar { display: flex; align-items: center; gap: 4px; padding: 6px; border-top: 1px solid var(--line); background: #f4f6fa; overflow-x: auto; padding-right: 36px; }
 .wb-color { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 2px solid #0002; padding: 0; }
 .wb-color.on { outline: 3px solid var(--accent); outline-offset: 2px; }
